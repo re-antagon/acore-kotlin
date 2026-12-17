@@ -96,12 +96,12 @@ async function setupServer() {
   }
 
   const projectRoot = path.resolve(__dirname, '..', '..');
-  const builtPlugin = path.join(projectRoot, 'build', 'libs', 'acore-1.5.jar');
+  const builtPlugin = path.join(projectRoot, 'build', 'libs', 'acore-1.6.jar');
   const targetPlugin = path.join(pluginsDir, 'acore.jar');
 
   if (fs.existsSync(builtPlugin)) {
     fs.copyFileSync(builtPlugin, targetPlugin);
-    console.log(`[setup] Copied acore-1.5.jar -> ${targetPlugin}`);
+    console.log(`[setup] Copied acore-1.6.jar -> ${targetPlugin}`);
   } else {
     console.warn(`[setup] Warning: ${builtPlugin} does not exist. Run gradlew shadowJar first.`);
   }
