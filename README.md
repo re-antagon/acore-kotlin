@@ -11,15 +11,6 @@
 ## About project
 acore is a core plugin for minecraft server Antagon:Reborn.
 
-## Vanish
-`/vanish` toggles your visibility with `acore.vanish`. To toggle another online
-player by exact name, use `/vanish <player>` with `acore.vanish` and
-`acore.vanish.others`. Both permissions default to operators.
-
-Hidden players disappear from other players' view and tab lists. Mobs lose
-their target, projectiles pass through, and dropped items stay on the ground.
-Vanish survives `/acore reload` and ends on disconnect or server shutdown.
-
 ## Building
 To build this plugin download source code with some IDE (we use IntelliJ IDEA) and build using default Gradle package
 If you build plugin you can drop it in your server "plugins" folder 
