@@ -125,3 +125,9 @@ bin/
 
 # AI Agents
 .agents/
+
+# Benchmark harness
+bench/node_modules/
+bench/results/
+bench/server/*
+!bench/server/setup-server.js
