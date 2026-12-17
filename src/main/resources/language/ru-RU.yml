@@ -36,3 +36,6 @@ physicsgun-target-immune: "<color:#fc5454>Этого игрока нельзя �
 physicsgun-grabbed-self-notice: "<yellow>Вас держат физической пушкой!</yellow>"
 physicsgun-holder-distance-notice: "<gray>Дистанция: <aqua>{distance}</aqua></gray>"
 physicsgun-offline-ghost-tag: "<gray>Не в игре</gray>"
+vanish-on: "<green>Невидимость включена для {player}."
+vanish-off: "<yellow>Невидимость выключена для {player}."
+vanish-missing: "<red>Игрок не в сети."
