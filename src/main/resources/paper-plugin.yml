@@ -65,3 +65,9 @@ permissions:
   acore.physicsgun.immune:
     description: Cannot be grabbed by the Physics Gun
     default: op
+  acore.vanish:
+    description: Toggle your own visibility
+    default: op
+  acore.vanish.others:
+    description: Toggle another player's visibility with /vanish
+    default: op
