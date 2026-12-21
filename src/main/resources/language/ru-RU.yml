@@ -3,6 +3,7 @@ prefix: "<#c38154>[<#ffc26f>acore</#ffc26f>]</#c38154> <gray>:</gray>"
 
 # In-game messages
 mob-storage-no-access: "<red>У вас нет права открывать этот сундук.</red>"
+mob-storage-cooldown: "<yellow>Сундуки мобов можно открывать раз в 2 секунды.</yellow>"
 mob-storage-busy: "<yellow>Сундук загружается или сохраняется. Повторите попытку чуть позже.</yellow>"
 mob-storage-load-failed: "<red>Не удалось открыть сундук. Сообщите администратору.</red>"
 mob-storage-save-failed: "<red>Сохранение прервано. Сундук закроется для повторной записи.</red>"

@@ -36,6 +36,7 @@ internal class MobStorageService(
     private val queue = StorageQueue(dao, File(plugin.dataFolder, "mob-storage-recovery"), plugin.logger)
     private val chests = mutableMapOf<UUID, Chest>()
     private val viewing = mutableMapOf<Player, Chest>()
+    private val lastOpened = mutableMapOf<UUID, Long>()
     private val recovery = mutableSetOf<UUID>()
     private val cancelled = mutableSetOf<InventoryClickEvent>()
     private var task: BukkitTask? = null
@@ -74,10 +75,13 @@ internal class MobStorageService(
         val player = event.player
         val uuid = mob.uniqueId
         val chest = chests[uuid]
+        val openedAt = lastOpened[player.uniqueId]
         when {
             !player.hasPermission(PERMISSION) -> message(player, "no-access")
             uuid in recovery -> message(player, "recovery")
             player in viewing || !nearby(player, mob) -> return
+            openedAt != null && System.nanoTime() - openedAt < OPEN_COOLDOWN_NANOS ->
+                player.sendActionBar(plugin.localizationManager.getComponent("mob-storage-cooldown", player))
             chest == null -> {
                 val created = Chest(mob)
                 chests[uuid] = created
@@ -144,7 +148,7 @@ internal class MobStorageService(
         chest.opener = null
         chest.session.opened()
         chest.viewers[player] = player.location
-        if (top.size > settings.size) message(player, "overflow")
+        onOpened(player, top)
         // Multiple right-clicks may have arrived while the SQL reservation or zMenu open was pending
         for (other in chest.viewers.keys.toList()) {
             if (other !== player) join(chest, other)
@@ -158,11 +162,15 @@ internal class MobStorageService(
             !player.hasPermission(PERMISSION)) return leave(player)
         track(chest, player)
         try {
-            if (!bridge.join(player, top)) leave(player)
-            else if (top.size > settings.size) message(player, "overflow")
+            if (bridge.join(player, top)) onOpened(player, top) else leave(player)
         } catch (e: Exception) {
             failedOpen(player, chest, e)
         }
+    }
+
+    private fun onOpened(player: Player, top: Inventory) {
+        lastOpened[player.uniqueId] = System.nanoTime()
+        if (top.size > settings.size) message(player, "overflow")
     }
 
     private fun failedOpen(player: Player, chest: Chest, failure: Exception) {
@@ -175,7 +183,10 @@ internal class MobStorageService(
         queue.poll()
         val now = System.nanoTime()
         val checkpointDue = now >= nextCheckpoint
-        if (checkpointDue) nextCheckpoint = now + 4_000_000_000L
+        if (checkpointDue) {
+            nextCheckpoint = now + 4_000_000_000L
+            lastOpened.values.removeIf { now - it >= OPEN_COOLDOWN_NANOS }
+        }
         for (chest in chests.values.toList()) {
             if (chest.session.state == StorageState.SAVING) continue
             for (player in chest.viewers.keys.toList()) {
@@ -360,5 +371,6 @@ internal class MobStorageService(
 
     companion object {
         const val PERMISSION = "acore.storage.use"
+        private const val OPEN_COOLDOWN_NANOS = 2_000_000_000L
     }
 }

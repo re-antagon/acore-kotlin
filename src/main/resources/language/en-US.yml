@@ -3,6 +3,7 @@ prefix: "<#c38154>[<#ffc26f>acore</#ffc26f>]</#c38154> <gray>:</gray>"
 
 # In-game messages
 mob-storage-no-access: "<red>You do not have permission to open this chest.</red>"
+mob-storage-cooldown: "<yellow>You can open a mob chest once every 2 seconds.</yellow>"
 mob-storage-busy: "<yellow>The chest is loading or saving. Please try again shortly.</yellow>"
 mob-storage-load-failed: "<red>Could not open this chest. Please contact an administrator.</red>"
 mob-storage-save-failed: "<red>Could not save this chest. Closing it to retry.</red>"
