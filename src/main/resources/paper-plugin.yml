@@ -8,6 +8,10 @@ website: https://reborn.antagon.su
 
 dependencies:
   server:
+    zMenu:
+      load: BEFORE
+      required: false
+      join-classpath: true
     LuckPerms:
       load: BEFORE
       required: false
@@ -17,6 +21,7 @@ dependencies:
     MythicMobs:
       load: BEFORE
       required: false
+      join-classpath: true
     packetevents:
       load: BEFORE
       required: false
@@ -33,6 +38,9 @@ dependencies:
       load: BEFORE
       required: false
 permissions:
+  acore.storage.use:
+    description: Open shared chests on configured MythicMobs entities
+    default: true
   permission.admin:
     description: Permission for admin commands
     default: op

@@ -7,17 +7,19 @@ import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.Properties
 import java.util.concurrent.locks.ReentrantLock
+import java.util.logging.Logger
 import kotlin.concurrent.withLock
 
-class DatabaseManager(private val plugin: JavaPlugin) {
+class DatabaseManager internal constructor(private val dataFolder: File, private val logger: Logger) {
+    constructor(plugin: JavaPlugin) : this(plugin.dataFolder, plugin.logger)
 
-    private val dbFile = File(plugin.dataFolder, "data.db")
+    private val dbFile = File(dataFolder, "data.db")
     private var connection: Connection? = null
     private val lock = ReentrantLock()
 
     fun initialize() {
-        if (!plugin.dataFolder.exists()) {
-            plugin.dataFolder.mkdirs()
+        if (!dataFolder.exists()) {
+            dataFolder.mkdirs()
         }
 
         try {
@@ -38,11 +40,11 @@ class DatabaseManager(private val plugin: JavaPlugin) {
                 stmt.execute("PRAGMA synchronous = NORMAL;")
             }
 
-            plugin.logger.info("SQLite database (data.db) connection established successfully.")
+            logger.info("SQLite database (data.db) connection established successfully.")
 
             runMigrations()
         } catch (e: Exception) {
-            plugin.logger.severe("Failed to initialize SQLite database: ${e.message}")
+            logger.severe("Failed to initialize SQLite database: ${e.message}")
             throw RuntimeException("Database initialization failure", e)
         }
     }
@@ -75,7 +77,7 @@ class DatabaseManager(private val plugin: JavaPlugin) {
                         stmt.executeUpdate("PRAGMA user_version = 1;")
                     }
                     conn.commit()
-                    plugin.logger.info("Applied database migration v1 (player_streaks table).")
+                    logger.info("Applied database migration v1 (player_streaks table).")
                 } catch (e: Exception) {
                     conn.rollback()
                     throw e
@@ -108,7 +110,7 @@ class DatabaseManager(private val plugin: JavaPlugin) {
                         stmt.executeUpdate("PRAGMA user_version = 2;")
                     }
                     conn.commit()
-                    plugin.logger.info("Applied database migration v2 (player_referrals table).")
+                    logger.info("Applied database migration v2 (player_referrals table).")
                 } catch (e: Exception) {
                     conn.rollback()
                     throw e
@@ -139,7 +141,7 @@ class DatabaseManager(private val plugin: JavaPlugin) {
                         stmt.executeUpdate("PRAGMA user_version = 3;")
                     }
                     conn.commit()
-                    plugin.logger.info("Applied database migration v3 (pending_offline_teleports table).")
+                    logger.info("Applied database migration v3 (pending_offline_teleports table).")
                 } catch (e: Exception) {
                     conn.rollback()
                     throw e
@@ -147,6 +149,63 @@ class DatabaseManager(private val plugin: JavaPlugin) {
                     conn.autoCommit = prevAutoCommit
                 }
             }
+            if (currentVersion < 4) {
+                transaction {
+                    it.createStatement().use { stmt ->
+                        stmt.executeUpdate(
+                            """
+                            CREATE TABLE IF NOT EXISTS personal_storage (
+                                uuid TEXT PRIMARY KEY NOT NULL,
+                                revision INTEGER NOT NULL DEFAULT 0,
+                                format_version INTEGER NOT NULL,
+                                slots BLOB NOT NULL,
+                                active_session TEXT,
+                                last_change_id TEXT,
+                                updated_at INTEGER NOT NULL
+                            )
+                            """.trimIndent()
+                        )
+                        stmt.executeUpdate("PRAGMA user_version = 4")
+                    }
+                }
+                logger.info("Applied database migration v4 (personal_storage table).")
+            }
+            if (currentVersion < 5) {
+                // Player UUIDs from v4 must never grant access to items through a public chest
+                transaction { connection ->
+                    connection.createStatement().use { stmt ->
+                        stmt.executeUpdate(
+                            """
+                            CREATE TABLE IF NOT EXISTS mob_storage (
+                                uuid TEXT PRIMARY KEY NOT NULL,
+                                revision INTEGER NOT NULL DEFAULT 0,
+                                format_version INTEGER NOT NULL,
+                                slots BLOB NOT NULL,
+                                active_session TEXT,
+                                updated_at INTEGER NOT NULL
+                            )
+                            """.trimIndent()
+                        )
+                        stmt.executeUpdate("PRAGMA user_version = 5")
+                    }
+                }
+                logger.info("Applied database migration v5 (mob_storage table).")
+            }
+        }
+    }
+
+    internal fun <T> transaction(block: (Connection) -> T): T = execute { conn ->
+        check(conn.autoCommit) { "Nested SQLite transaction" }
+        conn.autoCommit = false
+        try {
+            val value = block(conn)
+            conn.commit()
+            value
+        } catch (failure: Throwable) {
+            conn.rollback()
+            throw failure
+        } finally {
+            conn.autoCommit = true
         }
     }
 
@@ -171,9 +230,9 @@ class DatabaseManager(private val plugin: JavaPlugin) {
                         conn.close()
                     }
                 }
-                plugin.logger.info("SQLite database connection closed cleanly.")
+                logger.info("SQLite database connection closed cleanly.")
             } catch (e: SQLException) {
-                plugin.logger.severe("Error while closing SQLite database: ${e.message}")
+                logger.severe("Error while closing SQLite database: ${e.message}")
             } finally {
                 connection = null
             }

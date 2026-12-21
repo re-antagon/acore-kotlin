@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.antagon"
-version = "1.6.1"
+version = "1.7.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_25
@@ -25,6 +25,10 @@ repositories {
     maven("https://maven.playpro.com/")
     maven("https://repo.extendedclip.com/releases/")
     exclusiveContent {
+        forRepository { maven("https://repo.groupez.dev/releases/") }
+        filter { includeGroup("fr.maxlego08.menu") }
+    }
+    exclusiveContent {
         forRepository { maven("https://repo.nightexpressdev.com/releases") }
         filter {
             includeGroup("su.nightexpress.excellenteconomy")
@@ -35,6 +39,7 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.3.build.256-stable")
+    compileOnly("fr.maxlego08.menu:zmenu-api:1.1.2.1") { isTransitive = false }
     compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")   // PacketEvents API
     compileOnly("net.coreprotect:coreprotect:24.1")                  // CoreProtect API
     compileOnly("com.github.ajneb97:ConditionalEvents:4.65.1")       // Conditional Events api
@@ -51,6 +56,8 @@ dependencies {
     implementation(kotlin("stdlib"))
     implementation("org.reflections:reflections:0.10.2")
     testImplementation(kotlin("test-junit"))
+    testImplementation("io.papermc.paper:paper-api:26.3.build.256-stable")
+    testImplementation("org.xerial:sqlite-jdbc:3.54.1.0")
 }
 
 tasks.processResources {
@@ -68,6 +75,7 @@ tasks.jar {
 
 tasks.shadowJar {
     archiveClassifier.set("")
+    exclude("fr/maxlego08/menu/**")
 }
 
 tasks.build {

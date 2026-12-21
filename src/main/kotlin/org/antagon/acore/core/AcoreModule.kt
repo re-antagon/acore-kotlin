@@ -5,7 +5,6 @@ import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.plugin.Plugin
 import org.reflections.Reflections
-import org.reflections.scanners.Scanners
 
 interface AcoreModule {
 
@@ -47,8 +46,9 @@ interface AcoreModule {
         /**
          * Unregisters existing event listeners and auto-discovers/enables modules via reflection.
          */
-        fun reloadModules(plugin: Acore) {
+        fun reloadModules(plugin: Acore, afterDisable: () -> Unit = {}) {
             disableAll(plugin)
+            afterDisable()
 
             val subTypes = reflections.getSubTypesOf(AcoreModule::class.java)
 
@@ -60,6 +60,8 @@ interface AcoreModule {
                         loadedModules.add(instance)
                         plugin.logger.info("${instance.name} feature enabled")
                     }
+                } catch (e: LinkageError) {
+                    plugin.logger.warning("Unavailable dependency for ${clazz.simpleName}: ${e.message}")
                 } catch (e: Exception) {
                     plugin.logger.warning("Failed to load module ${clazz.simpleName}: ${e.message}")
                 }

@@ -14,6 +14,7 @@ import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
+import java.io.InputStreamReader
 import java.text.MessageFormat
 import java.util.Locale
 
@@ -88,9 +89,19 @@ class LocalizationManager(
                 try {
                     val resourceStream = plugin.getResource("language/$bundle")
                     if (resourceStream != null) {
-                        val defaultConfig = YamlConfiguration.loadConfiguration(java.io.InputStreamReader(resourceStream, Charsets.UTF_8))
+                        val defaultConfig = YamlConfiguration.loadConfiguration(InputStreamReader(resourceStream, Charsets.UTF_8))
                         val currentConfig = YamlConfiguration.loadConfiguration(file)
                         var modified = false
+                        // Remove only the stock v1.7 help entry, preserving any custom help text
+                        val help = currentConfig.getString("help")
+                        if (help != null && currentConfig.contains("storage-player-only")) {
+                            val label = if (bundle == "ru-RU.yml") "личное хранилище" else "personal storage"
+                            val oldEntry = " <#c38154>/acore storage <dark_gray>- <#ffc26f>$label"
+                            if (oldEntry in help) {
+                                currentConfig.set("help", help.replace(oldEntry, ""))
+                                modified = true
+                            }
+                        }
                         for (key in defaultConfig.getKeys(true)) {
                             if (!currentConfig.contains(key)) {
                                 currentConfig.set(key, defaultConfig.get(key))
@@ -242,4 +253,4 @@ class LocalizationManager(
     }
 }
 
-
+

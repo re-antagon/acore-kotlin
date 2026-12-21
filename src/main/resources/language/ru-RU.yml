@@ -2,6 +2,12 @@ console-prefix: "[acore] :"
 prefix: "<#c38154>[<#ffc26f>acore</#ffc26f>]</#c38154> <gray>:</gray>"
 
 # In-game messages
+mob-storage-no-access: "<red>У вас нет права открывать этот сундук.</red>"
+mob-storage-busy: "<yellow>Сундук загружается или сохраняется. Повторите попытку чуть позже.</yellow>"
+mob-storage-load-failed: "<red>Не удалось открыть сундук. Сообщите администратору.</red>"
+mob-storage-save-failed: "<red>Сохранение прервано. Сундук закроется для повторной записи.</red>"
+mob-storage-recovery: "<red>Сундук заблокирован до проверки администратором.</red>"
+mob-storage-overflow: "<yellow>Из дополнительных рядов можно только забирать вещи. Перенос с Shift из инвентаря временно отключён.</yellow>"
 help: "
   <dark_gray><st>                                                </st>
   <#c38154>/acore help <dark_gray>- <#ffc26f>список команд

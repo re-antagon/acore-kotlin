@@ -1,5 +1,6 @@
 package org.antagon.acore.core
 
+import org.antagon.acore.feature.mobstorage.StorageSettings
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.FileConfiguration
 import org.bukkit.configuration.file.YamlConfiguration
@@ -14,15 +15,18 @@ class ConfigManager private constructor(
     private val logger: Logger
 ) {
     private var config: FileConfiguration
+    internal var mobStorage: StorageSettings? = null
+        private set
 
     init {
         createConfigIfAbsent()
         this.config = YamlConfiguration.loadConfiguration(configFile)
         this.config = updateConfiguration(this.config)
+        readStorageSettings()
     }
 
     companion object {
-        private const val REQUIRED_VERSION = 4
+        private const val REQUIRED_VERSION = 6
         private var instance: ConfigManager? = null
 
         fun initialize(dataFolder: File, pluginLogger: Logger): ConfigManager {
@@ -106,9 +110,14 @@ class ConfigManager private constructor(
         }
     }
 
+    private fun readStorageSettings() {
+        mobStorage = StorageSettings.read(getSection("mobStorage"), mobStorage, logger)
+    }
+
     fun reload() {
         try {
-            this.config = YamlConfiguration.loadConfiguration(configFile)
+            config = YamlConfiguration().apply { load(configFile) }
+            readStorageSettings()
         } catch (e: Exception) {
             logger.severe("Failed to reload configuration: " + e.message)
         }

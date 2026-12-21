@@ -1,8 +1,17 @@
 # You don't want to touch this
-config-version: 4
+config-version: 6
 
 # Select language from "languages" folder, you can add your by creating new file
 language: ru-RU
+
+# Shared chest per living MythicMobs entity. Requires zMenu 1.1.2.1.
+mobStorage:
+  enabled: false
+  # Exact MythicMobs internal IDs, for example [PackMule, WanderingTraderBoss]
+  mobIds: []
+  # Use 9, 18, 27, 36, 45 or 54 slots.
+  size: 27
+  title: "Сундук"
 
 # Villager transportation feature - allows moving villagers with camels and llamas
 villagerTransport:

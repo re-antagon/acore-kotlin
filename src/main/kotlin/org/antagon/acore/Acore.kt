@@ -14,6 +14,8 @@ import org.antagon.acore.util.DependencyHandler
 import org.antagon.acore.util.EntityKillTracker
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitRunnable
+import org.bukkit.scheduler.BukkitTask
+import java.io.File
 
 class Acore : JavaPlugin() {
 
@@ -52,7 +54,7 @@ class Acore : JavaPlugin() {
         // Initialize LocalizationManager
         localizationManager = LocalizationManager(
             this,
-            java.io.File(dataFolder, "language"),
+            File(dataFolder, "language"),
             configManager.getString("language", "ru-RU")
         )
         localizationManager.loadLanguages()
@@ -81,7 +83,7 @@ class Acore : JavaPlugin() {
         localizationManager.sendConsole("enable-success")
     }
 
-    private var cleanupTask: org.bukkit.scheduler.BukkitTask? = null
+    private var cleanupTask: BukkitTask? = null
 
     private fun startCleanupTask() {
         cleanupTask?.cancel()
@@ -101,9 +103,9 @@ class Acore : JavaPlugin() {
     fun reloadPlugin() {
         configManager.reload()
         localizationManager.loadLanguages()
-        server.scheduler.cancelTasks(this)
-
-        AcoreModule.reloadModules(this)
+        AcoreModule.reloadModules(this) {
+            server.scheduler.cancelTasks(this)
+        }
 
         startCleanupTask()
         localizationManager.sendConsole("reload")

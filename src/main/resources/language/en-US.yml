@@ -2,6 +2,12 @@ console-prefix: "[acore] :"
 prefix: "<#c38154>[<#ffc26f>acore</#ffc26f>]</#c38154> <gray>:</gray>"
 
 # In-game messages
+mob-storage-no-access: "<red>You do not have permission to open this chest.</red>"
+mob-storage-busy: "<yellow>The chest is loading or saving. Please try again shortly.</yellow>"
+mob-storage-load-failed: "<red>Could not open this chest. Please contact an administrator.</red>"
+mob-storage-save-failed: "<red>Could not save this chest. Closing it to retry.</red>"
+mob-storage-recovery: "<red>This chest is locked pending administrator review.</red>"
+mob-storage-overflow: "<yellow>Extra rows are withdrawal only. Shift-click from your inventory is temporarily disabled.</yellow>"
 help: "
   <dark_gray><st>                                                </st>
   <#c38154>/acore help <dark_gray>- <#ffc26f>this command
