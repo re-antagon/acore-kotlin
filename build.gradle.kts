@@ -81,3 +81,26 @@ tasks.shadowJar {
 tasks.build {
     dependsOn(tasks.shadowJar)
 }
+
+tasks.register<Exec>("bench") {
+    group = "verification"
+    description = "Runs the automated performance benchmarking harness with Mineflayer and Spark"
+    dependsOn(tasks.shadowJar)
+
+    val moduleName = project.findProperty("module") as? String ?: "villager-transport"
+    val botCount = project.findProperty("bots") as? String
+    val durationSec = project.findProperty("duration") as? String
+
+    val cmd = mutableListOf("node", "runner.js", "--module", moduleName)
+    if (botCount != null) {
+        cmd.add("--bots")
+        cmd.add(botCount)
+    }
+    if (durationSec != null) {
+        cmd.add("--duration")
+        cmd.add(durationSec)
+    }
+
+    workingDir = file("bench")
+    commandLine(cmd)
+}

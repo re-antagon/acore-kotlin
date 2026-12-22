@@ -1,0 +1,15 @@
+{
+  "name": "acore-benchmarks",
+  "version": "1.0.0",
+  "description": "Automated performance testing and profiling harness for Acore plugin",
+  "main": "runner.js",
+  "type": "commonjs",
+  "scripts": {
+    "bench": "node runner.js",
+    "setup": "node server/setup-server.js"
+  },
+  "dependencies": {
+    "mineflayer": "^4.25.0",
+    "rcon-client": "^4.2.5"
+  }
+}
