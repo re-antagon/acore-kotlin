@@ -92,16 +92,6 @@ class LocalizationManager(
                         val defaultConfig = YamlConfiguration.loadConfiguration(InputStreamReader(resourceStream, Charsets.UTF_8))
                         val currentConfig = YamlConfiguration.loadConfiguration(file)
                         var modified = false
-                        // Remove only the stock v1.7 help entry, preserving any custom help text
-                        val help = currentConfig.getString("help")
-                        if (help != null && currentConfig.contains("storage-player-only")) {
-                            val label = if (bundle == "ru-RU.yml") "личное хранилище" else "personal storage"
-                            val oldEntry = " <#c38154>/acore storage <dark_gray>- <#ffc26f>$label"
-                            if (oldEntry in help) {
-                                currentConfig.set("help", help.replace(oldEntry, ""))
-                                modified = true
-                            }
-                        }
                         for (key in defaultConfig.getKeys(true)) {
                             if (!currentConfig.contains(key)) {
                                 currentConfig.set(key, defaultConfig.get(key))

@@ -8,16 +8,16 @@ website: https://reborn.antagon.su
 
 dependencies:
   server:
-    zMenu:
-      load: BEFORE
-      required: false
-      join-classpath: true
     LuckPerms:
       load: BEFORE
       required: false
     ConditionalEvents:
       load: BEFORE
       required: false
+    Nexo:
+      load: BEFORE
+      required: false
+      join-classpath: false
     MythicMobs:
       load: BEFORE
       required: false

@@ -2,7 +2,7 @@ package org.antagon.acore.feature.physicsgun
 
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.antagon.acore.core.ConfigManager
-import org.bukkit.Material
+import org.antagon.acore.util.ConfigItem
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
@@ -32,15 +32,12 @@ class GunItemService(
         return marker == 1.toByte()
     }
 
-    fun createGun(): ItemStack {
-        val materialName = configManager.getString("physicsGun.gun.material", "BLAZE_ROD")
-        var material = Material.matchMaterial(materialName)
-        if (material == null || !material.isItem || material.isAir) {
-            logger.warning("Invalid physicsGun.gun.material '$materialName', falling back to BLAZE_ROD")
-            material = Material.BLAZE_ROD
+    fun createGun(): ItemStack? {
+        val id = configManager.getString("physicsGun.gun.item", "")
+        val item = ConfigItem.create(id) ?: run {
+            logger.warning("Cannot resolve physicsGun.gun.item '$id'")
+            return null
         }
-
-        val item = ItemStack(material)
         val meta = item.itemMeta
 
         meta.persistentDataContainer.set(MARKER_KEY, PersistentDataType.BYTE, 1.toByte())

@@ -256,7 +256,12 @@ class AcoreCommand(
                                                     plugin.localizationManager.send(sender, "physicsgun-disabled")
                                                     return@executes 1
                                                 }
-                                                val leftover = target.inventory.addItem(module.gunItemService.createGun())
+                                                val gun = module.gunItemService.createGun()
+                                                if (gun == null) {
+                                                    plugin.localizationManager.send(sender, "physicsgun-invalid-item")
+                                                    return@executes 0
+                                                }
+                                                val leftover = target.inventory.addItem(gun)
                                                 leftover.values.forEach { target.world.dropItemNaturally(target.location, it) }
                                                 plugin.localizationManager.send(sender, "physicsgun-give-success", mapOf("player" to target.name))
                                                 1

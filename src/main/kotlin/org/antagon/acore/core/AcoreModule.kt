@@ -5,6 +5,7 @@ import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.plugin.Plugin
 import org.reflections.Reflections
+import java.util.logging.Level
 
 interface AcoreModule {
 
@@ -61,9 +62,9 @@ interface AcoreModule {
                         plugin.logger.info("${instance.name} feature enabled")
                     }
                 } catch (e: LinkageError) {
-                    plugin.logger.warning("Unavailable dependency for ${clazz.simpleName}: ${e.message}")
+                    plugin.logger.log(Level.SEVERE, "Linkage failure in ${clazz.name}", e)
                 } catch (e: Exception) {
-                    plugin.logger.warning("Failed to load module ${clazz.simpleName}: ${e.message}")
+                    plugin.logger.log(Level.SEVERE, "Failed to load ${clazz.name}", e)
                 }
             }
         }
@@ -77,7 +78,7 @@ interface AcoreModule {
                 try {
                     module.disable()
                 } catch (e: Exception) {
-                    plugin.logger.warning("Error disabling module ${module.name}: ${e.message}")
+                    plugin.logger.log(Level.SEVERE, "Failed to disable ${module.name}", e)
                 }
             }
             loadedModules.clear()

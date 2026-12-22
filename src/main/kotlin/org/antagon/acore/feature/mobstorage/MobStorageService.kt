@@ -1,376 +1,265 @@
 package org.antagon.acore.feature.mobstorage
 
-import io.lumine.mythic.bukkit.MythicBukkit
+import net.kyori.adventure.text.minimessage.MiniMessage
 import org.antagon.acore.Acore
-import org.bukkit.Location
+import org.antagon.acore.util.ConfigItem
+import org.bukkit.Material
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
-import org.bukkit.event.EventHandler
-import org.bukkit.event.EventPriority
-import org.bukkit.event.HandlerList
-import org.bukkit.event.Listener
-import org.bukkit.event.entity.EntityDeathEvent
-import org.bukkit.event.entity.EntityRemoveEvent
-import org.bukkit.event.inventory.InventoryClickEvent
-import org.bukkit.event.inventory.InventoryCloseEvent
-import org.bukkit.event.inventory.InventoryDragEvent
-import org.bukkit.event.inventory.InventoryOpenEvent
-import org.bukkit.event.player.PlayerInteractAtEntityEvent
-import org.bukkit.event.player.PlayerMoveEvent
-import org.bukkit.event.player.PlayerQuitEvent
-import org.bukkit.event.player.PlayerTeleportEvent
-import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
-import org.bukkit.scheduler.BukkitTask
-import java.io.File
 import java.util.UUID
+import java.util.logging.Level
 
 internal class MobStorageService(
     private val plugin: Acore,
-    private val settings: StorageSettings,
-    private val bridge: ZMenuStorageBridge
-) : Listener {
-    private val dao = MobStorageDao(plugin.databaseManager)
-    private val known = dao.storedIds().toMutableSet()
-    private val queue = StorageQueue(dao, File(plugin.dataFolder, "mob-storage-recovery"), plugin.logger)
-    private val chests = mutableMapOf<UUID, Chest>()
-    private val viewing = mutableMapOf<Player, Chest>()
-    private val lastOpened = mutableMapOf<UUID, Long>()
-    private val recovery = mutableSetOf<UUID>()
-    private val cancelled = mutableSetOf<InventoryClickEvent>()
-    private var task: BukkitTask? = null
-    private var nextCheckpoint = System.nanoTime()
-
-    private class Chest(val mob: LivingEntity) {
-        val uuid = mob.uniqueId
-        val session = StorageSession(StorageKey(uuid))
-        val viewers = linkedMapOf<Player, Location>()
-        var opener: Player? = null
-        var waitingSince = 0
-        var top: Inventory? = null
-        var initial: StorageRecord? = null
-        var original = emptyList<ItemStack?>()
-        var previous = emptyList<ItemStack?>()
-    }
-
-    fun start() {
-        bridge.register()
-        plugin.server.pluginManager.registerEvents(this, plugin)
-        task = plugin.server.scheduler.runTaskTimer(plugin, Runnable { tick() }, 1L, 1L)
-    }
-
-    private fun matches(mob: LivingEntity): Boolean {
-        if (mob is Player || !mob.isValid || mob.isDead || settings.mobIds.isEmpty()) return false
-        val active = MythicBukkit.inst().mobManager.getActiveMob(mob.uniqueId).orElse(null) ?: return false
-        return active.type.internalName in settings.mobIds
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    fun onInteract(event: PlayerInteractAtEntityEvent) {
-        val mob = event.rightClicked as? LivingEntity ?: return
-        if (!matches(mob)) return
-        event.isCancelled = true
-        if (event.hand != EquipmentSlot.HAND) return
-        val player = event.player
-        val uuid = mob.uniqueId
-        val chest = chests[uuid]
-        val openedAt = lastOpened[player.uniqueId]
-        when {
-            !player.hasPermission(PERMISSION) -> message(player, "no-access")
-            uuid in recovery -> message(player, "recovery")
-            player in viewing || !nearby(player, mob) -> return
-            openedAt != null && System.nanoTime() - openedAt < OPEN_COOLDOWN_NANOS ->
-                player.sendActionBar(plugin.localizationManager.getComponent("mob-storage-cooldown", player))
-            chest == null -> {
-                val created = Chest(mob)
-                chests[uuid] = created
-                known.add(uuid)
-                track(created, player)
-                queue.load(created.session) { result ->
-                    result.fold({ prepare(created, it) }, { block(created, it) })
+    private val trigger: (LivingEntity, Player, String) -> Unit
+) {
+    private inner class Chest(val address: StorageAddress, val settings: StorageSettings) : InventoryHolder {
+        val top: Inventory
+        val overflow: Boolean
+        val blocked: Set<Int>
+        init {
+            val initial = data.read(address)
+            val last = initial.lastSlot()
+            overflow = last >= settings.size
+            top = plugin.server.createInventory(this, settings.visibleSize(last),
+                MiniMessage.miniMessage().deserialize(settings.title))
+            val slots = initial.copyOf(top.size)
+            blocked = (settings.size until top.size).filterTo(mutableSetOf()) { slots[it] == null }
+            if (blocked.isNotEmpty()) {
+                val filler = ConfigItem.create(settings.blockedSlotItem) ?: run {
+                    if (warnedItem != settings.blockedSlotItem) {
+                        plugin.logger.warning("Unknown blockedSlotItem '${settings.blockedSlotItem}', using BARRIER")
+                        warnedItem = settings.blockedSlotItem
+                    }
+                    ItemStack.of(Material.BARRIER)
                 }
+                // Vanilla shift-click cannot merge into a full, unstackable placeholder.
+                filler.amount = 1
+                check(filler.editMeta { it.setMaxStackSize(1) }) { "Cannot protect blocked slots" }
+                for (slot in blocked) slots[slot] = filler.clone()
             }
-            chest.mob !== mob || chest.session.state == StorageState.SAVING -> message(player, "busy")
-            chest.session.state == StorageState.LOADING -> track(chest, player)
-            chest.session.state == StorageState.OPEN -> join(chest, player)
+            top.contents = slots
         }
+        fun contents() = top.contents.copyOf().also { items -> blocked.forEach { items[it] = null } }
+        override fun getInventory() = top
+        var viewers = 0
+        var dirty = false
+        var failed = false
     }
 
-    private fun nearby(player: Player, mob: LivingEntity): Boolean =
-        player.isOnline && !player.isDead && mob.isValid && !mob.isDead &&
-            player.world === mob.world && player.location.distanceSquared(mob.location) <= 64.0
+    private data class View(val chest: Chest, val mob: LivingEntity?)
+    private val data = StorageData(plugin)
+    private var warnedItem: String? = null
+    private val chests = mutableMapOf<StorageAddress, Chest>()
+    private val views = mutableMapOf<Player, View>()
+    private val transitioning = mutableSetOf<Player>()
+    private val delays = mutableMapOf<Pair<String, UUID?>, Int>()
+    var accepting = false
 
-    private fun track(chest: Chest, player: Player) {
-        viewing[player] = chest
-        chest.viewers[player] = player.location
+    private fun Array<ItemStack?>.lastSlot() = indexOfLast { it != null && !it.isEmpty }
+
+    fun viewers(mob: LivingEntity?, player: Player?, settings: StorageSettings, byStorage: Boolean): Int {
+        if (!byStorage && mob != null) return views.values.count { it.mob === mob }
+        val address = data.address(mob, player, settings) ?: return -1
+        return chests[address]?.viewers ?: 0
     }
 
-    private fun prepare(chest: Chest, record: StorageRecord) {
-        try {
-            val contents = ItemCodec.decode(record.format, record.slots)
-            chest.initial = record
-            chest.original = contents.take(settings.visibleSize(contents.indexOfLast { it != null }))
-            chest.previous = chest.original
-        } catch (e: Exception) {
-            block(chest, e)
-        }
-    }
-
-    private fun openFirst(chest: Chest) {
-        val player = chest.viewers.keys.firstOrNull() ?: return finish(chest)
-        if (!player.hasPermission(PERMISSION) || !matches(chest.mob)) return leave(player)
-        chest.opener = player
-        chest.waitingSince = plugin.server.currentTick
-        try {
-            bridge.open(player, chest.original.size) { top ->
-                if (top == null || viewing[player] !== chest || !nearby(player, chest.mob) ||
-                    !player.hasPermission(PERMISSION) || !matches(chest.mob)) {
-                    if (viewing[player] === chest) leave(player)
-                    false
-                } else {
-                    populate(chest, player, top)
-                }
+    fun contentsMatch(mob: LivingEntity?, player: Player?, settings: StorageSettings, empty: Boolean): Boolean {
+        val address = data.address(mob, player, settings) ?: return false
+        val chest = chests[address]
+        if (chest?.failed == true) return false
+        return try {
+            val items = chest?.contents() ?: data.read(address)
+            if (empty) items.lastSlot() < 0 else {
+                val size = chest?.settings?.size ?: settings.size
+                (0 until size).all { items.getOrNull(it)?.isEmpty == false }
             }
-        } catch (e: Exception) {
-            failedOpen(player, chest, e)
-        }
+        } catch (_: Exception) { false }
     }
 
-    private fun populate(chest: Chest, player: Player, top: Inventory): Boolean {
-        try {
-            top.contents = chest.original.map { it?.clone() }.toTypedArray()
-        } catch (e: Exception) {
-            block(chest, e)
+    private fun permitted(player: Player, mob: LivingEntity?, settings: StorageSettings): Boolean =
+        player.isOnline && !player.isDead && player.hasPermission(PERMISSION) &&
+            (settings.id != null || (mob != null && mob.isValid && !mob.isDead && player.world === mob.world &&
+                player.location.distanceSquared(mob.location) <= 64.0))
+
+    private fun delayKey(mob: LivingEntity?, player: Player, settings: StorageSettings): Pair<String, UUID?> {
+        val source = if (mob != null && (settings.delayScope == DelayScope.MOB || settings.id == null))
+            mob.uniqueId.toString() else "${settings.personal}/${settings.id}"
+        return source to if (settings.delayScope == DelayScope.PLAYER) player.uniqueId else null
+    }
+
+    private fun remaining(mob: LivingEntity?, player: Player, settings: StorageSettings): Int {
+        val until = delays[delayKey(mob, player, settings)] ?: return 0
+        return until - plugin.server.currentTick
+    }
+
+    fun ready(mob: LivingEntity?, player: Player, settings: StorageSettings): Boolean {
+        val address = data.address(mob, player, settings) ?: return false
+        return accepting && player !in transitioning && player !in views && permitted(player, mob, settings) &&
+            chests[address]?.failed != true && remaining(mob, player, settings) <= 0
+    }
+
+    fun open(mob: LivingEntity?, player: Player, settings: StorageSettings): Boolean {
+        val address = data.address(mob, player, settings) ?: return false
+        if (!ready(mob, player, settings)) {
+            val wait = remaining(mob, player, settings)
+            when {
+                !player.hasPermission(PERMISSION) -> message(player, "no-access")
+                chests[address]?.failed == true -> message(player, "recovery")
+                wait > 0 -> player.sendActionBar(plugin.localizationManager.getComponent(
+                    "mob-storage-wait", player, mapOf("ticks" to wait.toString())))
+                player !in views -> message(player, "busy")
+            }
             return false
         }
-        chest.top = top
-        chest.opener = null
-        chest.session.opened()
-        chest.viewers[player] = player.location
-        onOpened(player, top)
-        // Multiple right-clicks may have arrived while the SQL reservation or zMenu open was pending
-        for (other in chest.viewers.keys.toList()) {
-            if (other !== player) join(chest, other)
+        transitioning.add(player)
+        try {
+            val chest = chests.getOrPut(address) { Chest(address, settings) }
+            if (player.openInventory(chest.top)?.topInventory?.holder !== chest ||
+                player.openInventory.topInventory.holder !== chest) return false
+            if (!accepting || !permitted(player, mob, settings) || chests[address] !== chest) {
+                player.closeInventory()
+                return false
+            }
+            views[player] = View(chest, mob)
+            chest.viewers++
+            if (settings.delayTicks > 0) delays[delayKey(mob, player, settings)] = plugin.server.currentTick + settings.delayTicks
+            if (chest.overflow) message(player, "overflow")
+            if (mob != null) {
+                if (views.values.count { it.mob === mob } == 1) trigger(mob, player, "FIRSTOPEN")
+                if (views[player]?.chest === chest) trigger(mob, player, "OPEN")
+            }
+            return true
+        } catch (e: Exception) {
+            plugin.logger.log(Level.WARNING, "Cannot open ${address.key}", e)
+            message(player, "load-failed")
+            return false
+        } finally {
+            transitioning.remove(player)
         }
+    }
+
+    fun close(mob: LivingEntity?, player: Player): Boolean {
+        val view = views[player] ?: return false
+        if (mob != null && view.mob !== mob) return false
+        leave(player)
         return true
     }
 
-    private fun join(chest: Chest, player: Player) {
-        val top = chest.top ?: return
-        if (chest.session.state != StorageState.OPEN || !nearby(player, chest.mob) ||
-            !player.hasPermission(PERMISSION)) return leave(player)
-        track(chest, player)
+    fun leave(player: Player, closed: Inventory? = null) {
+        val view = views[player] ?: return
+        val chest = view.chest
+        if (closed != null && closed.holder !== chest) return
+        views.remove(player)
+        chest.viewers--
+        val added = transitioning.add(player)
         try {
-            if (bridge.join(player, top)) onOpened(player, top) else leave(player)
-        } catch (e: Exception) {
-            failedOpen(player, chest, e)
+            if (closed == null && player.openInventory.topInventory.holder === chest) player.closeInventory()
+            view.mob?.let { mob ->
+                trigger(mob, player, "CLOSE")
+                if (views.values.none { it.mob === mob }) trigger(mob, player, "LASTCLOSE")
+            }
+        } finally {
+            if (added) transitioning.remove(player)
+            save(chest)
+            // Other close listeners can still move items before the event returns.
+            if (closed != null) chest.dirty = true
         }
     }
 
-    private fun onOpened(player: Player, top: Inventory) {
-        lastOpened[player.uniqueId] = System.nanoTime()
-        if (top.size > settings.size) message(player, "overflow")
+    private inline fun allowed(player: Player, top: Inventory, check: (Chest) -> Boolean): Boolean {
+        val chest = top.holder as? Chest ?: return true
+        val view = views[player] ?: return false
+        if (view.chest !== chest || chest.failed || !permitted(player, view.mob, chest.settings) || !check(chest)) return false
+        chest.dirty = true
+        return true
     }
 
-    private fun failedOpen(player: Player, chest: Chest, failure: Exception) {
-        plugin.logger.warning("zMenu open failed mob=${chest.uuid} ${failure.message}")
-        message(player, "load-failed")
+    fun allowed(player: Player, top: Inventory, slot: Int, action: InventoryAction) = allowed(player, top) { chest ->
+        slot !in chest.blocked && chest.settings.allows(top.size, slot, action, chest.overflow)
+    }
+
+    fun allowDrag(player: Player, top: Inventory, slots: Set<Int>) = allowed(player, top) { chest ->
+        slots.none { it in chest.settings.size until top.size }
+    }
+
+    private fun save(chest: Chest) {
+        try {
+            data.write(chest.address, chest.contents())
+            chest.dirty = false
+            chest.failed = false
+        } catch (e: Exception) {
+            if (!chest.failed) {
+                plugin.logger.log(Level.SEVERE, "Storage write failed for ${chest.address}", e)
+                chest.failed = true
+                runCatching { data.markFailed(chest.address) }.onFailure {
+                    plugin.logger.log(Level.SEVERE, "Could not lock stale storage ${chest.address}", it)
+                }
+                views.filterValues { it.chest === chest }.keys.forEach { message(it, "save-failed") }
+            }
+        }
+    }
+
+    fun tick() {
+        val now = plugin.server.currentTick
+        if (now % 80 == 0) delays.values.removeIf { it - now <= 0 }
+        if (chests.isEmpty()) return
+        if (now % 5 == 0) views.filter { (player, view) ->
+            view.chest.failed || !permitted(player, view.mob, view.chest.settings) ||
+                player.openInventory.topInventory.holder !== view.chest
+        }.keys.forEach { leave(it) }
+        chests.values.removeIf { chest ->
+            val due = if (chest.failed) now % 80 == 0 else chest.dirty
+            if (due) save(chest)
+            !chest.failed && chest.viewers == 0
+        }
+    }
+
+    fun quit(player: Player) {
         leave(player)
-    }
-
-    private fun tick() {
-        queue.poll()
-        val now = System.nanoTime()
-        val checkpointDue = now >= nextCheckpoint
-        if (checkpointDue) {
-            nextCheckpoint = now + 4_000_000_000L
-            lastOpened.values.removeIf { now - it >= OPEN_COOLDOWN_NANOS }
-        }
-        for (chest in chests.values.toList()) {
-            if (chest.session.state == StorageState.SAVING) continue
-            for (player in chest.viewers.keys.toList()) {
-                val top = chest.top
-                if (!nearby(player, chest.mob) || (top != null && player.openInventory.topInventory !== top)) {
-                    leave(player)
-                    if (player.openInventory.topInventory === top) player.closeInventory()
-                }
-            }
-            when (chest.session.state) {
-                StorageState.LOADING -> {
-                    val opener = chest.opener
-                    if (opener == null && chest.initial != null) openFirst(chest)
-                    else if (opener != null && plugin.server.currentTick - chest.waitingSince >= 40) leave(opener)
-                }
-                StorageState.OPEN -> if (checkpointDue) checkpoint(chest)
-                else -> Unit
-            }
+        chests.values.removeIf { chest ->
+            if (chest.address.owner !== player) return@removeIf false
+            if (chest.dirty || chest.failed) save(chest)
+            true
         }
     }
 
-    private fun checkpoint(chest: Chest) {
-        val contents = chest.top!!.contents
-        if (chest.previous == contents.asList()) return
+    fun remove(mob: LivingEntity) {
+        if (chests.isEmpty()) return
+        views.filterValues { it.mob === mob }.keys.forEach { leave(it) }
+        chests.remove(data.bagOf(mob))?.let { if (it.dirty || it.failed) save(it) }
+    }
+
+    fun death(mob: LivingEntity, drops: MutableList<ItemStack>) {
+        val address = data.bagOf(mob)
+        val chest = chests[address]
+        remove(mob)
         try {
-            val snapshot = ItemCodec.encode(contents)
-            chest.previous = contents.map { it?.clone() }
-            queue.checkpoint(chest.session, snapshot) {
-                chest.viewers.keys.forEach { message(it, "save-failed") }
-                finish(chest)
-            }
+            val items = chest?.contents() ?: data.read(address)
+            drops.addAll(items.filterNotNull().filterNot { it.isEmpty })
         } catch (e: Exception) {
-            block(chest, e)
+            plugin.logger.log(Level.SEVERE, "Cannot drop storage of ${mob.uniqueId}", e)
         }
-    }
-
-    private fun leave(player: Player) {
-        val chest = viewing.remove(player) ?: return
-        chest.viewers.remove(player)
-        if (chest.opener === player) {
-            bridge.cancel(player.uniqueId)
-            chest.opener = null
-        }
-        if (chest.viewers.isEmpty()) finish(chest)
-    }
-
-    private fun finish(chest: Chest) {
-        if (chest.session.state !in setOf(StorageState.OPEN, StorageState.LOADING)) return
-        val final = try {
-            chest.top?.let {
-                val contents = it.contents
-                if (chest.original == contents.asList()) checkNotNull(chest.initial).slots
-                else ItemCodec.encode(contents)
-            }
-        } catch (e: Exception) {
-            block(chest, e)
-            return
-        }
-        queue.finish(chest.session, final) { success ->
-            chests.remove(chest.uuid, chest)
-            if (!success) recovery.add(chest.uuid)
-        }
-        closeViewers(chest)
-    }
-
-    private fun closeViewers(chest: Chest) {
-        chest.opener?.let { bridge.cancel(it.uniqueId) }
-        val players = chest.viewers.keys.toList()
-        chest.viewers.clear()
-        players.forEach { viewing.remove(it, chest) }
-        for (player in players) {
-            if (player.openInventory.topInventory === chest.top) player.closeInventory()
-        }
-    }
-
-    private fun block(chest: Chest, failure: Throwable) {
-        chest.session.complete(false)
-        chests.remove(chest.uuid, chest)
-        recovery.add(chest.uuid)
-        val reservation = if (chest.session.revision >= 0) {
-            " revision=${chest.session.revision} session=${chest.session.key.token}"
-        } else ""
-        plugin.logger.severe("Mob storage blocked uuid=${chest.uuid}$reservation ${failure.message}")
-        chest.viewers.keys.forEach { message(it, "recovery") }
-        closeViewers(chest)
     }
 
     private fun message(player: Player, reason: String) {
         if (player.isOnline) plugin.localizationManager.send(player, "mob-storage-$reason")
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    fun onOtherOpen(event: InventoryOpenEvent) {
-        val player = event.player as? Player ?: return
-        val chest = viewing[player] ?: return
-        if (chest.session.state == StorageState.LOADING && !bridge.expects(player, event.inventory)) leave(player)
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    fun onClose(event: InventoryCloseEvent) {
-        val player = event.player as? Player ?: return
-        if (viewing[player]?.top === event.view.topInventory) leave(player)
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    fun onQuit(event: PlayerQuitEvent) = leave(event.player)
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    fun onRemove(event: EntityRemoveEvent) {
-        if (event.entity is LivingEntity) chests[event.entity.uniqueId]?.let { finish(it) }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    fun onDeath(event: EntityDeathEvent) {
-        val mob = event.entity
-        if (mob is Player) return leave(mob)
-        // MythicMobs can unregister the active mob before Paper finishes the death event
-        val uuid = mob.uniqueId
-        if (!known.remove(uuid)) return
-        chests[uuid]?.let { finish(it) }
-        val location = mob.location
-        queue.drop(uuid) { record ->
-            val items = ItemCodec.decode(record.format, record.slots).filterNotNull()
-            val world = checkNotNull(location.world)
-            items.forEachIndexed { index, item ->
-                check(world.dropItemNaturally(location, item).isValid) {
-                    "Spawn rejected at ${location.blockX} ${location.blockY} ${location.blockZ}, dropped $index of ${items.size}"
-                }
-            }
+    fun pause() {
+        accepting = false
+        views.keys.toList().forEach { leave(it) }
+        chests.values.removeIf {
+            if (it.dirty || it.failed) save(it)
+            !it.failed
         }
-    }
-
-    private fun restoreOrigin(player: Player) {
-        val chest = viewing[player] ?: return
-        val top = chest.top ?: return
-        if (player.openInventory.topInventory === top) bridge.restoreOrigin(top, chest.viewers.getValue(player))
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    fun onMove(event: PlayerMoveEvent) = restoreOrigin(event.player)
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    fun onTeleport(event: PlayerTeleportEvent) = restoreOrigin(event.player)
-
-    // zMenu 1.1.2.1 assigns the cancellation flag at NORMAL even if an earlier listener denied the click
-    @EventHandler(priority = EventPriority.LOW)
-    fun beforeClick(event: InventoryClickEvent) {
-        val player = event.whoClicked as? Player ?: return
-        if (viewing[player]?.top !== event.view.topInventory) return
-        restoreOrigin(player)
-        if (event.isCancelled) cancelled.add(event)
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    fun onClick(event: InventoryClickEvent) {
-        if (cancelled.remove(event)) event.isCancelled = true
-        val player = event.whoClicked as? Player ?: return
-        val chest = viewing[player] ?: return
-        val top = event.view.topInventory
-        if (chest.top !== top) return
-        if (chest.session.state != StorageState.OPEN || !nearby(player, chest.mob) ||
-            !settings.allows(top.size, event.rawSlot, event.action)) {
-            event.isCancelled = true
-        }
-    }
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    fun onDrag(event: InventoryDragEvent) {
-        val player = event.whoClicked as? Player ?: return
-        if (viewing[player]?.top === event.view.topInventory) event.isCancelled = true
-    }
-
-    fun shutdown() {
-        task?.cancel()
-        task = null
-        chests.values.toList().forEach { finish(it) }
-        HandlerList.unregisterAll(this)
-        queue.shutdown()
-        bridge.unregister()
-        chests.clear()
     }
 
     companion object {
         const val PERMISSION = "acore.storage.use"
-        private const val OPEN_COOLDOWN_NANOS = 2_000_000_000L
     }
 }

@@ -12,6 +12,8 @@ import org.antagon.acore.feature.streak.StreakManager
 import org.antagon.acore.util.BlockInteractionTracker
 import org.antagon.acore.util.DependencyHandler
 import org.antagon.acore.util.EntityKillTracker
+import org.antagon.acore.feature.vanish.Vanish
+import org.antagon.acore.feature.mobstorage.MobStorageModule
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
@@ -34,6 +36,19 @@ class Acore : JavaPlugin() {
         private set
     lateinit var streakManager: StreakManager
         private set
+
+    internal val vanish by lazy { Vanish(this) }
+    private var storage: MobStorageModule? = null
+
+    override fun onLoad() {
+        if (server.pluginManager.getPlugin("MythicMobs") != null) {
+            try {
+                MobStorageModule.registerTriggers()
+            } catch (e: LinkageError) {
+                logger.log(java.util.logging.Level.SEVERE, "Incompatible MythicMobs API", e)
+            }
+        }
+    }
 
     override fun onEnable() {
         instance = this
@@ -77,6 +92,14 @@ class Acore : JavaPlugin() {
         // Auto-discover and enable all modules via reflection
         AcoreModule.reloadModules(this)
 
+        if (DependencyHandler.isPluginEnabled("MythicMobs")) {
+            try {
+                storage = MobStorageModule(this).also { it.bind() }
+            } catch (e: LinkageError) {
+                logger.log(java.util.logging.Level.SEVERE, "Cannot load MythicMobs storage", e)
+            }
+        }
+
         // Start cleanup task for trackers
         startCleanupTask()
 
@@ -103,10 +126,12 @@ class Acore : JavaPlugin() {
     fun reloadPlugin() {
         configManager.reload()
         localizationManager.loadLanguages()
+        storage?.beforeReload()
         AcoreModule.reloadModules(this) {
             server.scheduler.cancelTasks(this)
         }
 
+        storage?.bind()
         startCleanupTask()
         localizationManager.sendConsole("reload")
     }
@@ -125,6 +150,7 @@ class Acore : JavaPlugin() {
     override fun onDisable() {
         cleanupTask?.cancel()
         cleanupTask = null
+        storage?.shutdown()
         AcoreModule.disableAll(this)
         streakManager.shutdown()
         referralManager.shutdown()

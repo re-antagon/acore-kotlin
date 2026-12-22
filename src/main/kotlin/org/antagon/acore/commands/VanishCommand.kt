@@ -3,7 +3,6 @@ package org.antagon.acore.commands
 import com.mojang.brigadier.arguments.StringArgumentType
 import io.papermc.paper.command.brigadier.Commands
 import org.antagon.acore.Acore
-import org.antagon.acore.feature.vanish.VanishModule
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 
@@ -45,7 +44,7 @@ class VanishCommand(private val plugin: Acore) {
     }
 
     private fun toggle(sender: CommandSender, target: Player): Int {
-        val key = if (VanishModule.vanish.toggle(target)) "vanish-on" else "vanish-off"
+        val key = if (plugin.vanish.toggle(target)) "vanish-on" else "vanish-off"
         val args = mapOf("player" to target.name)
         plugin.localizationManager.send(target, key, args)
         if (sender != target) plugin.localizationManager.send(sender, key, args)

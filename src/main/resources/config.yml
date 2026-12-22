@@ -1,17 +1,17 @@
 # You don't want to touch this
-config-version: 6
+config-version: 8
 
 # Select language from "languages" folder, you can add your by creating new file
 language: ru-RU
 
-# Shared chest per living MythicMobs entity. Requires zMenu 1.1.2.1.
+# Item IDs in all modules: minecraft:stone (or STONE), mythic:ItemId, nexo:item_id.
+# Provider IDs are case-sensitive. Use separate fields for amounts.
+
 mobStorage:
-  enabled: false
-  # Exact MythicMobs internal IDs, for example [PackMule, WanderingTraderBoss]
-  mobIds: []
-  # Use 9, 18, 27, 36, 45 or 54 slots.
-  size: 27
-  title: "Сундук"
+  enabled: true
+  defaultSize: 27
+  defaultTitle: "Сундук"
+  blockedSlotItem: "nexo:empty_item"
 
 # Villager transportation feature - allows moving villagers with camels and llamas
 villagerTransport:
@@ -94,73 +94,73 @@ fireAdjustment:
     # Name of category doesn't matter, made for better readability
     WOOD:
       blocks: [ACACIA_LOG, BIRCH_LOG, CHERRY_LOG, DARK_OAK_LOG, JUNGLE_LOG, OAK_LOG, SPRUCE_LOG, STRIPPED_ACACIA_LOG, STRIPPED_BIRCH_LOG, STRIPPED_CHERRY_LOG, STRIPPED_DARK_OAK_LOG, STRIPPED_JUNGLE_LOG, STRIPPED_MANGROVE_LOG, STRIPPED_OAK_LOG, STRIPPED_SPRUCE_LOG]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 3
       chance: 0.5
     PLANKS:
       blocks: [ACACIA_PLANKS, BAMBOO_PLANKS, BIRCH_PLANKS, CHERRY_PLANKS, DARK_OAK_PLANKS, JUNGLE_PLANKS, OAK_PLANKS, SPRUCE_PLANKS, MANGROVE_PLANKS]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.2
     BUTTONS:
       blocks: [ACACIA_BUTTON, BAMBOO_BUTTON, BIRCH_BUTTON, CHERRY_BUTTON, DARK_OAK_BUTTON, JUNGLE_BUTTON, OAK_BUTTON, SPRUCE_BUTTON]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.25
     DOORS:
       blocks: [ACACIA_DOOR, BAMBOO_DOOR, BIRCH_DOOR, CHERRY_DOOR, DARK_OAK_DOOR, JUNGLE_DOOR, OAK_DOOR, SPRUCE_DOOR]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 2
       chance: 0.2
     FENCE:
       blocks: [ACACIA_FENCE, BAMBOO_FENCE, BIRCH_FENCE, CHERRY_FENCE, DARK_OAK_FENCE, JUNGLE_FENCE, OAK_FENCE, SPRUCE_FENCE]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 2
       chance: 0.4
     FENCE_GATE:
       blocks: [ACACIA_FENCE_GATE, BAMBOO_FENCE_GATE, BIRCH_FENCE_GATE, CHERRY_FENCE_GATE, DARK_OAK_FENCE_GATE, JUNGLE_FENCE_GATE, OAK_FENCE_GATE, SPRUCE_FENCE_GATE]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 2
       chance: 0.4
     SIGNS:
       blocks: [ACACIA_SIGN, BAMBOO_SIGN, BIRCH_SIGN, CHERRY_SIGN, DARK_OAK_SIGN, JUNGLE_SIGN, OAK_SIGN, SPRUCE_SIGN, ACACIA_WALL_SIGN, BAMBOO_WALL_SIGN, BIRCH_WALL_SIGN, CHERRY_WALL_SIGN, DARK_OAK_WALL_SIGN, JUNGLE_WALL_SIGN, OAK_WALL_SIGN, SPRUCE_WALL_SIGN]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.3
     HANGING_SIGNS:
       blocks: [ACACIA_HANGING_SIGN, BAMBOO_HANGING_SIGN, BIRCH_HANGING_SIGN, CHERRY_HANGING_SIGN, DARK_OAK_HANGING_SIGN, JUNGLE_HANGING_SIGN, OAK_HANGING_SIGN, SPRUCE_HANGING_SIGN]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.3
     SLABS:
       blocks: [ACACIA_SLAB, BAMBOO_SLAB, BIRCH_SLAB, CHERRY_SLAB, DARK_OAK_SLAB, JUNGLE_SLAB, OAK_SLAB, SPRUCE_SLAB]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.25
     STAIRS:
       blocks: [ACACIA_STAIRS, BAMBOO_STAIRS, BIRCH_STAIRS, CHERRY_STAIRS, DARK_OAK_STAIRS, JUNGLE_STAIRS, OAK_STAIRS, SPRUCE_STAIRS]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.35
     TRAPDOORS:
       blocks: [ACACIA_TRAPDOOR, BAMBOO_TRAPDOOR, BIRCH_TRAPDOOR, CHERRY_TRAPDOOR, DARK_OAK_TRAPDOOR, JUNGLE_TRAPDOOR, OAK_TRAPDOOR, SPRUCE_TRAPDOOR]
-      item: CHARCOAL
+      item: "minecraft:charcoal"
       min-amount: 1
       max-amount: 1
       chance: 0.4
     LEAVES:
       blocks: [ACACIA_LEAVES, BIRCH_LEAVES, CHERRY_LEAVES, DARK_OAK_LEAVES, JUNGLE_LEAVES, OAK_LEAVES, SPRUCE_LEAVES, MANGROVE_LEAVES]
-      item: STICK
+      item: "minecraft:stick"
       min-amount: 1
       max-amount: 3
       chance: 0.1
@@ -200,12 +200,11 @@ indicatorPotions:
       enabled: true
       custom-model-data: 1191
 
-# First join item feature - gives MythicMobs item to players on first join
+# Give one item on first join
 firstJoinItem:
   enabled: true
-  # MythicMobs item internal name
-  mythicItemName: menu_book
-  # Custom model data for the item
+  item: "mythic:menu_book"
+  # Set to 0 to keep the item's original model
   customModelData: 1039
 
 # Referrals feature - allows players to invite others and get rewards
@@ -217,8 +216,11 @@ stonecutterBlockProcessor:
   enabled: true
   crafts:
     SANDSTONE_TO_SAND:
-      MATERIAL: SANDSTONE 1
-      RESULT: SAND 3
+      # Vanilla materials and tags (e.g. "#minecraft:planks") only match plain stacks.
+      input: "minecraft:sandstone"
+      inputAmount: 1
+      output: "minecraft:sand"
+      outputAmount: 3
 
 # Anvil Fall - allows falling anvil jump if land on slime block
 anvilFall:
@@ -317,14 +319,14 @@ streak:
 physicsGun:
   enabled: true
   gun:
-    # Material of the gun item (vanilla items of the same material do NOT work:
-    # the gun is identified by a PDC marker only)
-    material: BLAZE_ROD
+    # Only guns issued by Acore have the required PDC marker.
+    item: "minecraft:blaze_rod"
     display-name: "<aqua><bold>Physics Gun</bold></aqua>"
     lore:
       - "<gray>ПКМ по игроку - схватить</gray>"
       - "<gray>Колесо мыши - дистанция</gray>"
       - "<gray>ЛКМ - бросить</gray>"
+    # Set to 0 to keep the item's original model
     custom-model-data: 1001
   grab:
     # Maximum distance (blocks) at which a grab can be initiated
