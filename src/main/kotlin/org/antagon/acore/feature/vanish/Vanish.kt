@@ -20,25 +20,23 @@ import org.bukkit.plugin.Plugin
 import java.util.UUID
 
 class VanishModule : AcoreModule {
-    companion object {
-        // Acore recreates modules on reload. Keep active sessions until disconnect or shutdown.
-        val vanish by lazy { Vanish(Acore.instance) }
-    }
-
     override val name = "Vanish"
     override fun shouldEnable() = true
-    override fun enable() = registerEvents(Acore.instance, vanish)
+    override fun enable() {
+        val plugin = Acore.instance
+        registerEvents(plugin, plugin.vanish)
+    }
 
     override fun disable() {
-        if (!Acore.instance.isEnabled) vanish.shutdown()
+        if (!Acore.instance.isEnabled) Acore.instance.vanish.shutdown()
     }
 }
 
 class Vanish(private val plugin: Plugin) : Listener {
     private data class PreviousState(val collidable: Boolean, val affectsSpawning: Boolean) {
         fun restore(player: Player) {
-            player.isCollidable = collidable
-            player.affectsSpawning = affectsSpawning
+            if (!player.isCollidable) player.isCollidable = collidable
+            if (!player.affectsSpawning) player.affectsSpawning = affectsSpawning
         }
     }
 

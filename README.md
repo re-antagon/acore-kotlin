@@ -11,6 +11,8 @@
 ## About project
 acore is a core plugin for minecraft server Antagon:Reborn.
 
+[Documentation in Russian](https://re-antagon.github.io/acore-kotlin/) · [Markdown sources](docs/)
+
 ## Building
 To build this plugin download source code with some IDE (we use IntelliJ IDEA) and build using default Gradle package
 If you build plugin you can drop it in your server "plugins" folder 

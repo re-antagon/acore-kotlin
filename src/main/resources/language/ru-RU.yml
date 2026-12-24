@@ -3,7 +3,7 @@ prefix: "<#c38154>[<#ffc26f>acore</#ffc26f>]</#c38154> <gray>:</gray>"
 
 # In-game messages
 mob-storage-no-access: "<red>У вас нет права открывать этот сундук.</red>"
-mob-storage-cooldown: "<yellow>Сундуки мобов можно открывать раз в 2 секунды.</yellow>"
+mob-storage-wait: "<yellow>До открытия осталось тиков: {ticks}.</yellow>"
 mob-storage-busy: "<yellow>Сундук загружается или сохраняется. Повторите попытку чуть позже.</yellow>"
 mob-storage-load-failed: "<red>Не удалось открыть сундук. Сообщите администратору.</red>"
 mob-storage-save-failed: "<red>Сохранение прервано. Сундук закроется для повторной записи.</red>"
@@ -46,3 +46,4 @@ physicsgun-offline-ghost-tag: "<gray>Не в игре</gray>"
 vanish-on: "<green>Невидимость включена для {player}."
 vanish-off: "<yellow>Невидимость выключена для {player}."
 vanish-missing: "<red>Игрок не в сети."
+physicsgun-invalid-item: "<red>Не удалось создать предмет. Проверьте physicsGun.gun.item.</red>"

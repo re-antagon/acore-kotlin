@@ -149,63 +149,6 @@ class DatabaseManager internal constructor(private val dataFolder: File, private
                     conn.autoCommit = prevAutoCommit
                 }
             }
-            if (currentVersion < 4) {
-                transaction {
-                    it.createStatement().use { stmt ->
-                        stmt.executeUpdate(
-                            """
-                            CREATE TABLE IF NOT EXISTS personal_storage (
-                                uuid TEXT PRIMARY KEY NOT NULL,
-                                revision INTEGER NOT NULL DEFAULT 0,
-                                format_version INTEGER NOT NULL,
-                                slots BLOB NOT NULL,
-                                active_session TEXT,
-                                last_change_id TEXT,
-                                updated_at INTEGER NOT NULL
-                            )
-                            """.trimIndent()
-                        )
-                        stmt.executeUpdate("PRAGMA user_version = 4")
-                    }
-                }
-                logger.info("Applied database migration v4 (personal_storage table).")
-            }
-            if (currentVersion < 5) {
-                // Player UUIDs from v4 must never grant access to items through a public chest
-                transaction { connection ->
-                    connection.createStatement().use { stmt ->
-                        stmt.executeUpdate(
-                            """
-                            CREATE TABLE IF NOT EXISTS mob_storage (
-                                uuid TEXT PRIMARY KEY NOT NULL,
-                                revision INTEGER NOT NULL DEFAULT 0,
-                                format_version INTEGER NOT NULL,
-                                slots BLOB NOT NULL,
-                                active_session TEXT,
-                                updated_at INTEGER NOT NULL
-                            )
-                            """.trimIndent()
-                        )
-                        stmt.executeUpdate("PRAGMA user_version = 5")
-                    }
-                }
-                logger.info("Applied database migration v5 (mob_storage table).")
-            }
-        }
-    }
-
-    internal fun <T> transaction(block: (Connection) -> T): T = execute { conn ->
-        check(conn.autoCommit) { "Nested SQLite transaction" }
-        conn.autoCommit = false
-        try {
-            val value = block(conn)
-            conn.commit()
-            value
-        } catch (failure: Throwable) {
-            conn.rollback()
-            throw failure
-        } finally {
-            conn.autoCommit = true
         }
     }
 

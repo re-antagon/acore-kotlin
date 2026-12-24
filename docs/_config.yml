@@ -1,0 +1,18 @@
+title: acore
+description: Документация плагина acore для Antagon:Reborn
+lang: ru
+url: https://re-antagon.github.io
+baseurl: /acore-kotlin
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+  - jekyll-include-cache
+color_scheme: dark
+search_enabled: true
+heading_anchors: true
+aux_links:
+  GitHub:
+    - https://github.com/re-antagon/acore-kotlin
+back_to_top: true
+back_to_top_text: Наверх

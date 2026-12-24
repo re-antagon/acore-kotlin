@@ -1,0 +1,11 @@
+{% if site.search_enabled %}
+<script>
+  /* Lunr's default ASCII trimmer discards words written in Cyrillic. */
+  if (window.lunr) {
+    lunr.trimmer = function (token) {
+      return token.update(word => word.replace(/^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu, ""));
+    };
+    lunr.Pipeline.registerFunction(lunr.trimmer, "unicodeTrimmer");
+  }
+</script>
+{% endif %}
