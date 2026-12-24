@@ -14,7 +14,6 @@ import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.meta.BannerMeta
 import org.bukkit.plugin.Plugin
 
 class BannerHeadListener(
@@ -231,8 +230,7 @@ class BannerHeadListener(
                type == Material.BROWN_BANNER ||
                type == Material.GREEN_BANNER ||
                type == Material.RED_BANNER ||
-               type == Material.BLACK_BANNER ||
-               (item.hasItemMeta() && item.itemMeta is BannerMeta)
+               type == Material.BLACK_BANNER
     }
 
     private fun isWearable(item: ItemStack?): Boolean {
