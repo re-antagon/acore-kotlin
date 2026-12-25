@@ -16,9 +16,13 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.logging.Logger
 
+private const val FAIR_PLAY_CODE = "§f§a§i§r§x§a§e§r§o"
+private const val MINIMAP_NETHER_CODE = "§x§a§e§r§o§m§m§n§e§t§h§e§r§i§s§f§a§i§r"
+private const val WORLD_MAP_NETHER_CODE = "§x§a§e§r§o§w§m§n§e§t§h§e§r§i§s§f§a§i§r"
+
 enum class FairPlayMode(val code: String?) {
-    FAIR_PLAY_NETHER("§f§a§i§r§x§a§e§r§o§x§a§e§r§o§w§m§n§e§t§h§e§r§i§s§f§a§i§r"),
-    FAIR_PLAY("§f§a§i§r§x§a§e§r§o"),
+    FAIR_PLAY_NETHER(FAIR_PLAY_CODE + MINIMAP_NETHER_CODE + WORLD_MAP_NETHER_CODE),
+    FAIR_PLAY(FAIR_PLAY_CODE),
     FULL_DISABLE("§n§o§m§i§n§i§m§a§p"),
     NONE(null);
 
