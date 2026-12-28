@@ -4,6 +4,10 @@ config-version: 8
 # Select language from "languages" folder, you can add your by creating new file
 language: ru-RU
 
+# Session cache and player action logging
+sessionData:
+  enabled: true
+
 # Item IDs in all modules: minecraft:stone (or STONE), mythic:ItemId, nexo:item_id.
 # Provider IDs are case-sensitive. Use separate fields for amounts.
 

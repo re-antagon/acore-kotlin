@@ -39,7 +39,7 @@ class SessionDataListener(
 
     override val name: String = "Session Cache"
 
-    override fun shouldEnable(): Boolean = true
+    override fun shouldEnable(): Boolean = Acore.instance.configManager.getBoolean("sessionData.enabled", true)
 
     override fun enable() {
         registerEvents(plugin)
