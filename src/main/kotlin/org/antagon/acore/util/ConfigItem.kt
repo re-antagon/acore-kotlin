@@ -1,6 +1,7 @@
 package org.antagon.acore.util
 
 import io.lumine.mythic.bukkit.MythicBukkit
+import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
@@ -14,6 +15,26 @@ internal class ConfigItem private constructor(
     private val material: Material?
 ) {
     companion object {
+        private fun mythicId(stack: ItemStack) =
+            MythicBukkit.inst().itemManager.getMythicTypeFromItem(stack)
+
+        private fun nexoApi() = Bukkit.getPluginManager().getPlugin("Nexo")?.takeIf { it.isEnabled }
+            ?.javaClass?.classLoader?.loadClass("com.nexomc.nexo.api.NexoItems")
+
+        private fun nexoLookup(api: Class<*>) = api.getMethod("idFromItem", ItemStack::class.java)
+        private fun java.lang.reflect.Method.itemId(stack: ItemStack) = invoke(null, stack) as? String
+
+        // Bind once per catalog. Provider failures must abort pricing, never fall back to vanilla.
+        fun itemIdentifier(): (ItemStack) -> String {
+            val mythic = DependencyHandler.isPluginEnabled("MythicMobs")
+            val nexo = nexoApi()?.let(::nexoLookup)
+            return identify@{ stack ->
+                if (mythic) mythicId(stack)?.takeIf { it.isNotBlank() }?.let { return@identify "mythic:$it" }
+                nexo?.itemId(stack)?.takeIf { it.isNotBlank() }?.let { return@identify "nexo:$it" }
+                stack.type.asItemType()!!.key().asString()
+            }
+        }
+
         fun parse(value: String?): ConfigItem? {
             val key = value?.trim() ?: return null
             val source = key.substringBefore(':', "minecraft").lowercase()
@@ -66,8 +87,8 @@ internal class ConfigItem private constructor(
         if (material != null) return stack.type == material && !stack.hasItemMeta()
         if (!stack.hasItemMeta()) return false
         return when (source) {
-            "mythic" -> mythic { MythicBukkit.inst().itemManager.getMythicTypeFromItem(stack) } == id
-            "nexo" -> nexo { it.getMethod("idFromItem", ItemStack::class.java).invoke(null, stack) as? String } == id
+            "mythic" -> mythic { mythicId(stack) } == id
+            "nexo" -> nexo { nexoLookup(it).itemId(stack) } == id
             else -> false
         }
     }
@@ -78,9 +99,13 @@ internal class ConfigItem private constructor(
     }
 
     private fun <T> nexo(action: (Class<*>) -> T?): T? {
-        val plugin = Bukkit.getPluginManager().getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return null
-        return DependencyHandler.executeSafely("Nexo", "nexo:$id") {
-            action(plugin.javaClass.classLoader.loadClass("com.nexomc.nexo.api.NexoItems"))
-        }
+        if (!DependencyHandler.isPluginEnabled("Nexo")) return null
+        return DependencyHandler.executeSafely("Nexo", "nexo:$id") { nexoApi()?.let(action) }
     }
+}
+
+// Vanilla quick-move cannot merge into a full, unstackable decorative slot.
+internal fun ItemStack.preventSlotMerging() {
+    amount = 1
+    setData(DataComponentTypes.MAX_STACK_SIZE, 1)
 }

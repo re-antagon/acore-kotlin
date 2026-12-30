@@ -380,3 +380,14 @@ leashPlayers:
     return-lead-on-target-quit: true
     require-permission: false
 
+godAltarsMenu:
+  enabled: true
+  filler: "nexo:empty_item"
+  infinitum-title: "<shift:-8><glyph:infinitum_menu>"
+  mater-title: "<shift:-38><glyph:mater_menu><shift:-210><glyph:mater_menu_crown>"
+  fungus-title: "<shift:-8><glyph:fungus_menu>"
+  finis-title: "<shift:-8><glyph:finis_menu>"
+  bellum-title: "<shift:-8><glyph:bellum_menu>"
+  cosm-title: "<shift:-8><glyph:cosm_menu>"
+  distorta-title: "<shift:-8><glyph:distorta_menu>"
+  ignos-title: "<shift:-8><glyph:ignos_menu>"

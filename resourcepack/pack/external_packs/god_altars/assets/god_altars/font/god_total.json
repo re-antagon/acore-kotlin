@@ -1,0 +1,28 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 3,
+        "": -1,
+        "": 1
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "god_altars:font/signs.png",
+      "height": 7,
+      "ascent": -82,
+      "chars": ["-."]
+    },
+    {
+      "type": "bitmap",
+      "file": "god_altars:font/god_total.png",
+      "height": 7,
+      "ascent": -82,
+      "chars": [
+        "0123456789+?!"
+      ]
+    }
+  ]
+}

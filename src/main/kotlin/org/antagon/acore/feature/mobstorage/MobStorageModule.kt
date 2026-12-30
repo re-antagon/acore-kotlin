@@ -10,18 +10,17 @@ import io.lumine.mythic.api.skills.ThreadSafetyLevel
 import io.lumine.mythic.api.skills.conditions.ISkillMetaComparisonCondition
 import io.lumine.mythic.bukkit.BukkitAdapter
 import io.lumine.mythic.bukkit.MythicBukkit
-import io.lumine.mythic.core.skills.SkillString
 import io.lumine.mythic.bukkit.events.MythicConditionLoadEvent
 import io.lumine.mythic.bukkit.events.MythicMechanicLoadEvent
+import io.lumine.mythic.core.skills.SkillString
+import java.util.logging.Level
 import org.antagon.acore.Acore
-import org.bukkit.Bukkit
+import org.antagon.acore.util.checkOnServerThread
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.server.PluginDisableEvent
-import java.util.logging.Level
-import java.util.concurrent.TimeUnit
 
 // Mythic keeps registered skill objects across /acore reload. Keep their owner alive too.
 internal class MobStorageModule(private val plugin: Acore) : Listener {
@@ -90,31 +89,19 @@ internal class MobStorageModule(private val plugin: Acore) : Listener {
         if (name !in conditions) return
         val config = event.config
         event.register(ISkillMetaComparisonCondition { data, target ->
-            val evaluate = evaluate@{
-                val storage = service ?: return@evaluate false
-                if (!storage.accepting) return@evaluate false
+            plugin.checkOnServerThread(name) {
+                val storage = service ?: return@checkOnServerThread false
+                if (!storage.accepting) return@checkOnServerThread false
                 val mob = data.mob()
-                val options = settings(config) ?: return@evaluate false
+                val options = settings(config) ?: return@checkOnServerThread false
                 val player = target.bukkitEntity as? Player ?: data.trigger?.bukkitEntity as? Player
                 val scope = config.getString("scope", "mob").lowercase()
-                if (scope !in setOf("mob", "storage")) return@evaluate false
+                if (scope !in setOf("mob", "storage")) return@checkOnServerThread false
                 when (name) {
                     "acorestorageopen" -> storage.viewers(mob, player, options, scope == "storage") > 0
                     "acorestorageviewers" -> storage.viewers(mob, player, options, scope == "storage") == config.getInteger("amount", 1)
                     "acorestorageready" -> player != null && storage.ready(mob, player, options)
                     else -> storage.contentsMatch(mob, player, options, name == "acorestorageempty")
-                }
-            }
-            if (Bukkit.isPrimaryThread()) evaluate() else {
-                var task: java.util.concurrent.Future<Boolean>? = null
-                try {
-                    task = plugin.server.scheduler.callSyncMethod(plugin, java.util.concurrent.Callable { evaluate() })
-                    task.get(200, TimeUnit.MILLISECONDS)
-                } catch (e: Exception) {
-                    task?.cancel(false)
-                    if (e is InterruptedException) Thread.currentThread().interrupt()
-                    plugin.logger.log(Level.WARNING, "Cannot evaluate storage condition on the server thread", e)
-                    false
                 }
             }
         })

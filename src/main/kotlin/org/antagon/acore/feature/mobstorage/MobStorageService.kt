@@ -3,6 +3,7 @@ package org.antagon.acore.feature.mobstorage
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.antagon.acore.Acore
 import org.antagon.acore.util.ConfigItem
+import org.antagon.acore.util.preventSlotMerging
 import org.bukkit.Material
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
@@ -37,9 +38,7 @@ internal class MobStorageService(
                     }
                     ItemStack.of(Material.BARRIER)
                 }
-                // Vanilla shift-click cannot merge into a full, unstackable placeholder.
-                filler.amount = 1
-                check(filler.editMeta { it.setMaxStackSize(1) }) { "Cannot protect blocked slots" }
+                filler.preventSlotMerging()
                 for (slot in blocked) slots[slot] = filler.clone()
             }
             top.contents = slots

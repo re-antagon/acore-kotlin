@@ -14,6 +14,7 @@ import org.antagon.acore.util.DependencyHandler
 import org.antagon.acore.util.EntityKillTracker
 import org.antagon.acore.feature.vanish.Vanish
 import org.antagon.acore.feature.mobstorage.MobStorageModule
+import org.antagon.acore.feature.godmenu.GodMenuModule
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitRunnable
 import org.bukkit.scheduler.BukkitTask
@@ -38,6 +39,7 @@ class Acore : JavaPlugin() {
         private set
 
     internal val vanish by lazy { Vanish(this) }
+    private var godMenus: GodMenuModule? = null
     private var storage: MobStorageModule? = null
 
     override fun onLoad() {
@@ -93,17 +95,25 @@ class Acore : JavaPlugin() {
         AcoreModule.reloadModules(this)
 
         if (DependencyHandler.isPluginEnabled("MythicMobs")) {
-            try {
-                storage = MobStorageModule(this).also { it.bind() }
-            } catch (e: LinkageError) {
-                logger.log(java.util.logging.Level.SEVERE, "Cannot load MythicMobs storage", e)
-            }
+            bindMythicModules()
         }
 
         // Start cleanup task for trackers
         startCleanupTask()
 
         localizationManager.sendConsole("enable-success")
+    }
+
+    // Mythic retains registered skills across /acore reload. Rebind the same owners independently.
+    private fun bindMythicModules() {
+        DependencyHandler.executeSafely("MythicMobs", "mobStorage", logger = logger) {
+            val module = storage ?: MobStorageModule(this).also { storage = it }
+            module.bind()
+        }
+        DependencyHandler.executeSafely("MythicMobs", "godAltarsMenu", logger = logger) {
+            val module = godMenus ?: GodMenuModule(this).also { godMenus = it }
+            module.bind()
+        }
     }
 
     private var cleanupTask: BukkitTask? = null
@@ -126,12 +136,13 @@ class Acore : JavaPlugin() {
     fun reloadPlugin() {
         configManager.reload()
         localizationManager.loadLanguages()
+        godMenus?.shutdown()
         storage?.beforeReload()
         AcoreModule.reloadModules(this) {
             server.scheduler.cancelTasks(this)
         }
 
-        storage?.bind()
+        if (DependencyHandler.isPluginEnabled("MythicMobs")) bindMythicModules()
         startCleanupTask()
         localizationManager.sendConsole("reload")
     }
@@ -150,6 +161,7 @@ class Acore : JavaPlugin() {
     override fun onDisable() {
         cleanupTask?.cancel()
         cleanupTask = null
+        godMenus?.shutdown()
         storage?.shutdown()
         AcoreModule.disableAll(this)
         streakManager.shutdown()

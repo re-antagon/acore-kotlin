@@ -1,0 +1,8 @@
+mater_menu:
+  texture: god_altars:menu/mater/mater_menu
+  ascent: 62
+  height: 256
+mater_menu_crown:
+  texture: god_altars:menu/mater/mater_menu_crown
+  ascent: 99
+  height: 256

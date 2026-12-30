@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.antagon"
-version = "1.8.1"
+version = "1.9.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_25
@@ -51,6 +51,7 @@ dependencies {
     implementation(kotlin("stdlib"))
     implementation("org.reflections:reflections:0.10.2")
     testImplementation(kotlin("test-junit"))
+    testImplementation("org.yaml:snakeyaml:2.2")
 }
 
 tasks.processResources {

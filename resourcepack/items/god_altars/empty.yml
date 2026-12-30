@@ -1,0 +1,6 @@
+empty_item:
+  itemname: "<white> "
+  material: PAPER
+  excludeFromInventory: true
+  Components:
+    item_model: god_altars:confirm
