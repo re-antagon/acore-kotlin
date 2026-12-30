@@ -32,12 +32,25 @@ internal class GodMenuModule(private val plugin: Acore) : Listener {
             val file = File(plugin.dataFolder, "god-altars-items-cost.yml")
             if (!file.exists()) plugin.saveResource(file.name, false)
             layouts = gods.associateWith { MenuLayout(config, it) }
-            catalog = Catalog(file, priceCache)
+            val prices = Catalog(file, priceCache)
+            installNexoAssets()
+            catalog = prices
             refresh = runCatching { ScreenRefresh() }
                 .onFailure { plugin.logger.log(Level.WARNING, "God menu titles and price previews unavailable", it) }.getOrNull()
             plugin.logger.info("God menus enabled (${catalog?.size} price rules)")
         } catch (e: Exception) {
             plugin.logger.log(Level.SEVERE, "God menus disabled. Check config.yml (godAltarsMenu) and god-altars-items-cost.yml", e)
+        }
+    }
+
+    private fun installNexoAssets() {
+        val nexo = plugin.server.pluginManager.getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return
+        try {
+            val count = AltarAssets.installMissing(nexo.dataFolder.toPath(), plugin::getResource)
+            if (count > 0) plugin.logger.info(
+                "Installed $count missing god_altars files. Reload Nexo and rebuild its resource pack.")
+        } catch (e: java.io.IOException) {
+            plugin.logger.log(Level.WARNING, "Cannot install god_altars files in ${nexo.dataFolder}", e)
         }
     }
 

@@ -62,7 +62,8 @@ nexo:gem: {priority: 1, ignos: 0.1}
 
 ## Фон и сумма
 
-Скопируйте содержимое каталога `resourcepack` в `plugins/Nexo` и примените пересобранный пак. Для Mater уже есть два глифа 256×256. Исходная композиция занимает 182×286 пикселей. Заголовок до суммы — `<shift:-38><glyph:mater_menu><shift:-210><glyph:mater_menu_crown>`. Файл регистрации находится в `glyphs/god_altars/mater.yml`. Ресурсы находятся в `pack/external_packs/god_altars/assets/god_altars/`.
+При запуске модуля и при `/acore reload` aCore проверяет файлы `god_altars` только при включённом Nexo. В JAR они входят из `src/main/resources/nexo/`. В каталог данных Nexo копируются только отсутствующие файлы. Существующие YAML, JSON и текстуры сохраняются без изменений. Если в журнале появилась запись об установке файлов, перезагрузите Nexo, пересоберите и примените пак.
+ Для Mater уже есть два глифа 256×256. Исходная композиция занимает 182×286 пикселей. Заголовок до суммы — `<shift:-38><glyph:mater_menu><shift:-210><glyph:mater_menu_crown>`. Файл регистрации находится в `glyphs/god_altars/mater.yml`. Ресурсы находятся в `pack/external_packs/god_altars/assets/god_altars/`.
 
 - `textures/menu/mater/mater_menu.png` — каменная панель и инвентарь.
 - `textures/menu/mater/mater_menu_crown.png` — крона дерева.
