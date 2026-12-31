@@ -1,6 +1,10 @@
 package org.antagon.acore.feature.vanish
 
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
+import io.lumine.mythic.bukkit.BukkitAdapter
+import io.lumine.mythic.bukkit.MythicBukkit
+import io.lumine.mythic.bukkit.events.MythicTargetEvent
+import io.lumine.mythic.core.mobs.ActiveMob
 import org.antagon.acore.Acore
 import org.antagon.acore.core.AcoreModule
 import org.bukkit.entity.Entity
@@ -18,6 +22,7 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.plugin.Plugin
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class VanishModule : AcoreModule {
     override val name = "Vanish"
@@ -25,6 +30,9 @@ class VanishModule : AcoreModule {
     override fun enable() {
         val plugin = Acore.instance
         registerEvents(plugin, plugin.vanish)
+        if (plugin.server.pluginManager.isPluginEnabled("MythicMobs")) {
+            registerEvents(plugin, MythicVanishListener(plugin.vanish))
+        }
     }
 
     override fun disable() {
@@ -40,9 +48,11 @@ class Vanish(private val plugin: Plugin) : Listener {
         }
     }
 
-    private val hidden = mutableMapOf<UUID, PreviousState>()
+    private val hidden = ConcurrentHashMap<UUID, PreviousState>()
 
-    private fun isHidden(entity: Entity?) = entity is Player && entity.uniqueId in hidden
+    internal fun isHidden(id: UUID) = hidden.containsKey(id)
+
+    private fun isHidden(entity: Entity?) = entity is Player && isHidden(entity.uniqueId)
 
     fun toggle(player: Player): Boolean {
         val previous = hidden.remove(player.uniqueId)
@@ -64,6 +74,9 @@ class Vanish(private val plugin: Plugin) : Listener {
         player.affectsSpawning = false
         for (viewer in plugin.server.onlinePlayers) {
             if (viewer != player) viewer.hidePlayer(plugin, player)
+        }
+        if (plugin.server.pluginManager.isPluginEnabled("MythicMobs")) {
+            MythicVanishListener.forget(player)
         }
         // Target events only cover new targets. Drop existing aggro once per toggle.
         for (mob in player.world.getEntitiesByClass(Mob::class.java)) {
@@ -103,9 +116,13 @@ class Vanish(private val plugin: Plugin) : Listener {
         previous.restore(event.player)
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    // MythicMobs reads the target at LOW, even for cancelled events.
+    @EventHandler(priority = EventPriority.LOWEST)
     fun onTarget(event: EntityTargetEvent) {
-        if (isHidden(event.target)) event.isCancelled = true
+        if (isHidden(event.target)) {
+            event.target = null
+            event.isCancelled = true
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -121,5 +138,26 @@ class Vanish(private val plugin: Plugin) : Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onPickup(event: EntityPickupItemEvent) {
         if (isHidden(event.entity)) event.isCancelled = true
+    }
+}
+
+private class MythicVanishListener(private val vanish: Vanish) : Listener {
+    @EventHandler(priority = EventPriority.HIGHEST)
+    fun onTarget(event: MythicTargetEvent) {
+        val skill = event.skillMetadata
+        if (skill.caster !is ActiveMob) return
+        val targets = skill.entityTargets ?: return
+        if (targets.any { vanish.isHidden(it.uniqueId) }) {
+            skill.setEntityTargets(targets.filterNot { vanish.isHidden(it.uniqueId) })
+        }
+    }
+
+    companion object {
+        fun forget(player: Player) {
+            val entity = BukkitAdapter.adapt(player)
+            for (mob in MythicBukkit.inst().mobManager.activeMobs) {
+                if (mob.hasThreatTable()) mob.threatTable.observeChangeWorld(entity)
+            }
+        }
     }
 }
