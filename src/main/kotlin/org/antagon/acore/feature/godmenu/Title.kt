@@ -23,11 +23,7 @@ internal class MenuLayout(config: ConfigurationSection, god: String) {
         end = tokens.sumOf { token ->
             val (_, type, value) = token.groupValues
             if (type == "shift") value.toInt().also { require(it in -1024..1024) }
-            else config.getInt("glyph-widths.$value", when (value) {
-                "mater_menu" -> 210
-                "mater_menu_crown" -> 184
-                else -> 177
-            }).also { require(it in 1..1024) }
+            else AltarAssets.menuAdvances[value] ?: 177
         }
     }
 

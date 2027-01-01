@@ -63,14 +63,13 @@ nexo:gem: {priority: 1, ignos: 0.1}
 ## Фон и сумма
 
 При запуске модуля и при `/acore reload` aCore проверяет файлы `god_altars` только при включённом Nexo. В JAR они входят из `src/main/resources/nexo/`. В каталог данных Nexo копируются только отсутствующие файлы. Существующие YAML, JSON и текстуры сохраняются без изменений. Если в журнале появилась запись об установке файлов, перезагрузите Nexo, пересоберите и примените пак.
- Для Mater уже есть два глифа 256×256. Исходная композиция занимает 182×286 пикселей. Заголовок до суммы — `<shift:-38><glyph:mater_menu><shift:-210><glyph:mater_menu_crown>`. Файл регистрации находится в `glyphs/god_altars/mater.yml`. Ресурсы находятся в `pack/external_packs/god_altars/assets/god_altars/`.
 
-- `textures/menu/mater/mater_menu.png` — каменная панель и инвентарь.
-- `textures/menu/mater/mater_menu_crown.png` — крона дерева.
+Файл glyphs/god_altars/god_altars.yml содержит LMB и по одному глифу для семи алтарей. Текстуры лежат в pack/external_packs/god_altars/assets/god_altars/textures/menu/<god>_menu.png. Для Ignos нужен отдельный глиф. При обновлении удалите прежние YAML этих глифов из Nexo, чтобы избежать дублей.
+
 - `items/confirm.json` — невидимая модель кнопки и заполнителя.
 - `textures/font/lmb.png` — значок левой кнопки мыши для `<glyph:LMB> Оставить подношение`.
 - `font/god_total.json` и `textures/font/god_total.png` — общий шрифт суммы и сдвигов.
 
-В config.yml раздел godAltarsMenu содержит enabled и заголовки ИМЯ-title. Поддерживаются последовательности `<shift:N>` и `<glyph:id>`. Без глифа отображаются имя бога и обычные кнопки. Для дополнительных глифов ширину с интервалом можно задать в godAltarsMenu.glyph-widths по имени глифа. По умолчанию она равна 177, для панели Mater 210, для кроны 184. Центр суммы задаёт total-x (80). Параметр live-title со значением false отключает сумму в заголовке.
+В config.yml раздел godAltarsMenu содержит enabled и заголовки ИМЯ-title. Поддерживаются последовательности `<shift:N>` и `<glyph:id>`. Без глифа отображаются имя бога и обычные кнопки. Центр суммы задаёт total-x (80). Параметр live-title со значением false отключает сумму в заголовке.
 
 В god_total.json значение ascent -82 опускает сумму к пятой строке. Для сдвига вниз ещё на 4 пикселя поставьте -86 у обоих bitmap-провайдеров и обновите пак. Файл textures/font/signs.png содержит минус и десятичную точку. Положение требует проверки в клиенте.
