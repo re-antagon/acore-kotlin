@@ -8,6 +8,15 @@ import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.entity.Player
 import kotlin.math.abs
 
+// Invoke the Java overload to avoid crossing plugin class loaders with Kotlin default arguments.
+internal fun nexoGlyph(id: String): Component? {
+    val plugin = Bukkit.getPluginManager().getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return null
+    val fonts = plugin.javaClass.getMethod("fontManager").invoke(plugin)
+    val lookup = fonts.javaClass.getMethod("glyphFromID", String::class.java)
+    val glyph = lookup.invoke(fonts, id) ?: return null
+    return glyph.javaClass.getMethod("glyphComponent").invoke(glyph) as Component
+}
+
 internal class MenuLayout(config: ConfigurationSection, god: String) {
     private val title = requireNotNull(config.getString("$god-title")) { "Missing $god-title" }
     private val tokens = Regex("<(shift|glyph):([^<>]+)>").findAll(title).toList()
@@ -27,21 +36,13 @@ internal class MenuLayout(config: ConfigurationSection, god: String) {
         }
     }
 
-    fun glyph(id: String): Component? {
-        val plugin = Bukkit.getPluginManager().getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return null
-        val fonts = plugin.javaClass.getMethod("fontManager").invoke(plugin)
-        val lookup = fonts.javaClass.getMethod("glyphFromID", String::class.java)
-        val glyph = lookup.invoke(fonts, id) ?: return null
-        return glyph.javaClass.getMethod("glyphComponent").invoke(glyph) as Component
-    }
-
     fun background(): Component? {
         val result = Component.text()
         for (token in tokens) {
             val (_, type, value) = token.groupValues
             if (type == "shift") result.append(shift(value.toInt()))
             else {
-                val glyph = glyph(value) ?: return null
+                val glyph = nexoGlyph(value) ?: return null
                 result.append(glyph)
             }
         }
@@ -51,13 +52,13 @@ internal class MenuLayout(config: ConfigurationSection, god: String) {
 
 internal fun shift(pixels: Int): Component {
     val space = if (pixels < 0) "\uE001" else "\uE002"
-    return Component.text(space.repeat(abs(pixels))).font(Key.key("god_altars:god_total"))
+    return Component.text(space.repeat(abs(pixels))).font(Key.key("acore:god_total"))
 }
 
 internal fun Component.withTotal(label: String, center: Int, advance: Int): Component {
     val width = label.length * 6 - label.count { it == ' ' } * 3 - label.count { it == '.' } * 3
     return append(shift(center - width / 2 - advance))
-        .append(Component.text(label, NamedTextColor.WHITE).font(Key.key("god_altars:god_total")))
+        .append(Component.text(label, NamedTextColor.WHITE).font(Key.key("acore:god_total")))
 }
 
 // Paper 26.3 exposes Component titles only when opening. Refresh the same container ID

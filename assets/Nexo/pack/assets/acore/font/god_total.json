@@ -10,14 +10,14 @@
     },
     {
       "type": "bitmap",
-      "file": "god_altars:font/signs.png",
+      "file": "acore:font/signs.png",
       "height": 7,
       "ascent": -82,
       "chars": ["-."]
     },
     {
       "type": "bitmap",
-      "file": "god_altars:font/god_total.png",
+      "file": "acore:font/god_total.png",
       "height": 7,
       "ascent": -82,
       "chars": [

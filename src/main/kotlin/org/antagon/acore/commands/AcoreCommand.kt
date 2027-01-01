@@ -37,6 +37,7 @@ class AcoreCommand(
         plugin.lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
             val commands = event.registrar()
             VanishCommand(plugin).register(commands)
+            org.antagon.acore.feature.duel.DuelModule.register(commands)
 
             // 1. Register /acore reload and /acore visualize
             val mm = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()

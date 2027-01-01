@@ -1,0 +1,15 @@
+duel_menu:
+  texture: acore:gui/duel_menu
+  ascent: 18
+  height: 227
+  font: acore:duels
+duel_waiting:
+  texture: acore:gui/waiting
+  ascent: -5
+  height: 92
+  font: acore:duels
+duel_ready:
+  texture: acore:gui/ready
+  ascent: -5
+  height: 92
+  font: acore:duels

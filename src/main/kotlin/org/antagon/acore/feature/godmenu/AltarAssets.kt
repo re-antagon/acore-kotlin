@@ -1,6 +1,7 @@
 package org.antagon.acore.feature.godmenu
 
 import org.antagon.acore.Acore
+import org.antagon.acore.core.utils.assets.AssetDownload
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
@@ -9,7 +10,7 @@ import java.util.logging.Level
 
 internal class AltarAssets(private val plugin: Acore) {
     companion object {
-        const val GLYPHS = "glyphs/god_altars/god_altars.yml"
+        const val GLYPHS = "glyphs/acore/god_altars.yml"
         // Scaled visible bitmap width plus one pixel of spacing.
         val menuAdvances = mapOf(
             "mater_menu" to 207, "mater_menu_overlay" to 189, "bellum_menu" to 207, "cosm_menu" to 251,
@@ -22,11 +23,11 @@ internal class AltarAssets(private val plugin: Acore) {
     private val files = listOf(GLYPHS) + (listOf(
         "font/god_total.json", "items/confirm.json",
         "textures/font/god_total.png", "textures/font/lmb.png", "textures/font/signs.png"
-    ) + menuAdvances.keys.map { "textures/menu/$it.png" }).map { "pack/assets/god_altars/$it" }
+    ) + menuAdvances.keys.map { "textures/menu/$it.png" }).map { "pack/assets/acore/$it" }
 
     private var hook: Listener? = null
     private var mythicWorker: Thread? = null
-    private var worker: Thread? = null
+    private var installation: AssetDownload.Installation? = null
 
     fun bind(config: ConfigurationSection) {
         if (!config.getBoolean("install-assets", true)) return
@@ -35,11 +36,10 @@ internal class AltarAssets(private val plugin: Acore) {
             installMythic(it.dataFolder.toPath().resolve("packs/god_altars"))
         }
         val nexo = manager.getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return
-        val missing = files.filterNot { Files.isRegularFile(root.resolve(it)) }
 
         fun attach() {
             try {
-                val listener = NexoAssetsHook(nexo, root)
+                val listener = NexoAssetsHook(nexo, root, GLYPHS)
                 manager.registerEvents(listener, plugin)
                 hook = listener
             } catch (e: Exception) {
@@ -49,31 +49,11 @@ internal class AltarAssets(private val plugin: Acore) {
             }
         }
 
-        if (missing.isEmpty()) return attach()
-        val scheduler = plugin.server.scheduler
-        val logger = plugin.logger
-        worker = Thread.ofVirtual().unstarted {
-            val current = Thread.currentThread()
-            try {
-                val legacy = root.resolve("glyphs.yml")
-                if (GLYPHS in missing && Files.isRegularFile(legacy)) {
-                    val target = root.resolve(GLYPHS)
-                    Files.createDirectories(target.parent)
-                    Files.copy(legacy, target)
-                }
-                val needed = missing.filterNot { Files.isRegularFile(root.resolve(it)) }
-                if (!AssetDownload.fetch("Nexo", root, needed, logger) || current.isInterrupted) return@unstarted
-                scheduler.runTask(plugin, Runnable {
-                    if (worker !== current || !nexo.isEnabled) return@Runnable
-                    attach()
-                    if (hook != null) logger.info("Altar assets ready. Regenerate the Nexo pack.")
-                })
-            } catch (_: InterruptedException) {
-                current.interrupt()
-            } catch (e: Exception) {
-                if (!current.isInterrupted) logger.log(Level.WARNING, "Cannot prepare altar assets", e)
-            }
-        }.also { it.start() }
+        installation = AssetDownload.install(plugin, "Nexo", root, files) {
+            if (!nexo.isEnabled) return@install
+            attach()
+            if (hook != null) plugin.logger.info("Altar assets ready. Regenerate the Nexo pack.")
+        }
     }
 
     private fun installMythic(folder: java.nio.file.Path) {
@@ -108,8 +88,8 @@ internal class AltarAssets(private val plugin: Acore) {
     fun close() {
         mythicWorker?.interrupt()
         mythicWorker = null
-        worker?.interrupt()
-        worker = null
+        installation?.close()
+        installation = null
         hook?.let { HandlerList.unregisterAll(it) }
         hook = null
     }

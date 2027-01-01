@@ -1,0 +1,12 @@
+# Скопируйте раздел, измените его ключ, укажите мир и существующий регион WorldGuard.
+# Для включения замените false на true. После правок выполните /acore reload.
+# icon: minecraft:diamond_sword, nexo:ваш_id или mythic:ВашID.
+# '1' и '2' — координаты ног над полом внутри региона. yaw и pitch можно опустить.
+colosseum:
+  enabled: false
+  name: Колизей
+  icon: minecraft:golden_sword
+  world: world
+  region: colosseum
+  '1': { x: 10.5, y: 65, z: 15.5, yaw: -90, pitch: 0 }
+  '2': { x: 30.5, y: 65, z: 15.5, yaw: 90, pitch: 0 }

@@ -16,6 +16,10 @@ kotlin {
 }
 
 repositories {
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven/") { metadataSources { artifact() } } }
+        filter { includeGroup("maven.modrinth") }
+    }
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://oss.sonatype.org/content/groups/public/")
@@ -35,6 +39,8 @@ repositories {
 }
 
 dependencies {
+    compileOnly("maven.modrinth:worldguard:7.0.22")
+    compileOnly("maven.modrinth:worldedit:YFnqiUlL") // WorldEdit Bukkit 7.4.6
     compileOnly("io.papermc.paper:paper-api:26.3.build.256-stable")
     compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")   // PacketEvents API
     compileOnly("net.coreprotect:coreprotect:24.1")                  // CoreProtect API

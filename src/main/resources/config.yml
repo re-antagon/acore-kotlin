@@ -392,3 +392,13 @@ godAltarsMenu:
   cosm-title: "<shift:-38><glyph:cosm_menu>"
   distorta-title: "<shift:-38><glyph:distorta_menu>"
   ignos-title: "<shift:-8><glyph:ignos_menu>"
+
+duels:
+  enabled: true
+  install-assets: true
+  currency: antacoin
+  blocker: StaticGodBlocker_Full
+  radius: 16
+  fight-seconds: 300
+  # Арены WorldGuard задаются в duel-arenas.yml, комплекты в duel-equipment-sets.yml.
+  # radius задаёт размер только для боя на месте.

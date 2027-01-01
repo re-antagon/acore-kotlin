@@ -9,10 +9,10 @@ import org.bukkit.event.Listener
 import org.bukkit.plugin.Plugin
 import java.nio.file.Path
 
-internal class NexoAssetsHook(plugin: Plugin, root: Path) : Listener {
+internal class NexoAssetsHook(plugin: Plugin, root: Path, glyphFile: String) : Listener {
     private val nexo = plugin as NexoPlugin
     private val pack = root.resolve("pack").toFile()
-    private val definitions = YamlConfiguration().apply { load(root.resolve(AltarAssets.GLYPHS).toFile()) }
+    private val definitions = YamlConfiguration().apply { load(root.resolve(glyphFile).toFile()) }
 
     init {
         registerMissing()

@@ -7,7 +7,7 @@ prefix: acore
 api-version: '26.3'
 website: https://reborn.antagon.su
 
-softdepend: [LuckPerms, ConditionalEvents, MythicMobs, Nexo, packetevents, CoreProtect, ExcellentEconomy, Vault, PlaceholderAPI]
+softdepend: [LuckPerms, ConditionalEvents, MythicMobs, Nexo, packetevents, CoreProtect, ExcellentEconomy, PvPManager, WorldGuard, WorldEdit, FastAsyncWorldEdit, Vault, PlaceholderAPI]
 
 libraries:
   - org.jetbrains.kotlin:kotlin-stdlib:2.3.0

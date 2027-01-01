@@ -45,7 +45,7 @@ internal class GodMenu(
     private var lastLabel = "0"
 
     init {
-        val invisible = Key.key("god_altars:confirm")
+        val invisible = Key.key("acore:confirm")
         val filler = ConfigItem.create(layout.filler) ?: ItemType.PAPER.createItemStack().apply {
             if (art != null) setData(DataComponentTypes.ITEM_MODEL, invisible)
         }
@@ -53,7 +53,7 @@ internal class GodMenu(
         filler.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().hideTooltip(true))
         val button = ItemType.LIME_DYE.createItemStack()
         button.preventSlotMerging()
-        val icon = runCatching { layout.glyph("LMB") }.getOrNull() ?: messages.getComponent("god-menu-lmb", player)
+        val icon = runCatching { nexoGlyph("LMB") }.getOrNull() ?: messages.getComponent("god-menu-lmb", player)
         button.setData(DataComponentTypes.ITEM_NAME, text().color(WHITE)
             .decoration(TextDecoration.ITALIC, false).append(icon.color(WHITE)).append(Component.space()).append(messages.getComponent("god-menu-offer", player)).build())
         if (art != null) button.setData(DataComponentTypes.ITEM_MODEL, invisible)

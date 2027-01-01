@@ -1,0 +1,45 @@
+LMB:
+  texture: acore:font/lmb
+  ascent: 8
+  height: 9
+  font: acore:menu
+mater_menu:
+  texture: acore:menu/mater_menu
+  ascent: 62
+  height: 256
+  font: acore:menu
+mater_menu_overlay:
+  texture: acore:menu/mater_menu_overlay
+  ascent: 99
+  height: 256
+  font: acore:menu
+bellum_menu:
+  texture: acore:menu/bellum_menu
+  ascent: 62
+  height: 256
+  font: acore:menu
+distorta_menu:
+  texture: acore:menu/distorta_menu
+  ascent: 61
+  height: 256
+  font: acore:menu
+cosm_menu:
+  texture: acore:menu/cosm_menu
+  ascent: 61
+  height: 256
+  font: acore:menu
+finis_menu:
+  texture: acore:menu/finis_menu
+  ascent: 61
+  height: 256
+  font: acore:menu
+fungus_menu:
+  texture: acore:menu/fungus_menu
+  ascent: 61
+  height: 256
+  font: acore:menu
+infinitum_menu:
+  texture: acore:menu/infinitum_menu
+  ascent: 61
+  height: 256
+  font: acore:menu

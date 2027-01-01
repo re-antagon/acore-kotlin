@@ -51,9 +51,10 @@ internal class ExcellentEconomyHook private constructor(
     }
 
     companion object {
-        fun connect(currencyId: String, pluginName: String): TransferEconomy? {
+        fun connect(currencyId: String, pluginName: String, requireCurrency: Boolean = false): TransferEconomy? {
             val api = Bukkit.getServicesManager().getRegistration(ExcellentEconomyAPI::class.java)?.provider
                 ?: return null
+            if (requireCurrency && api.getCurrency(currencyId) == null) return null
             return ExcellentEconomyHook(api, currencyId, pluginName)
         }
     }

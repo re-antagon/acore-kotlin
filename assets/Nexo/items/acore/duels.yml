@@ -1,0 +1,23 @@
+duel_no:
+  itemname: Не готов
+  material: GRAY_DYE
+  excludeFromInventory: true
+  Pack:
+    parent_model: item/generated
+    texture: acore:item/duel_no
+
+duel_yes:
+  itemname: Готов
+  material: LIME_DYE
+  excludeFromInventory: true
+  Pack:
+    parent_model: item/generated
+    texture: acore:item/duel_yes
+
+duel_info:
+  itemname: Правила дуэли
+  material: PAPER
+  excludeFromInventory: true
+  Pack:
+    parent_model: item/generated
+    texture: acore:item/duel_info

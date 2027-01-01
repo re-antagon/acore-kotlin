@@ -1,0 +1,104 @@
+# Скопируйте комплект под новым ключом. Для отключения добавьте enabled: false.
+# Для иконок и всех слотов доступны minecraft:stone, nexo:ваш_id и mythic:ВашID.
+# 0–8 — панель, 9–35 — рюкзак, offhand — вторая рука. Пустые слоты пропустите.
+# Можно писать '0': mythic:Blade или '9': { item: nexo:bandage, amount: 3 }.
+# building — необязательные дополнительные вещи при включённом строительстве.
+# Для них нужны свободные слоты 0–35. После правок выполните /acore reload.
+
+knight:
+  name: Рыцарь
+  icon: minecraft:iron_sword
+  description: Железная броня, железный меч, щит
+  items:
+    helmet: minecraft:iron_helmet
+    chestplate: minecraft:iron_chestplate
+    leggings: minecraft:iron_leggings
+    boots: minecraft:iron_boots
+    '0': minecraft:iron_sword
+    '1': minecraft:shield
+    '8': { item: minecraft:cooked_beef, amount: 16 }
+  building:
+    '6': minecraft:iron_pickaxe
+    '7': { item: minecraft:cobblestone, amount: 64 }
+
+axe:
+  name: Берсерк
+  icon: minecraft:diamond_axe
+  description: Кольчуга, алмазный топор, золотое яблоко
+  items:
+    helmet: minecraft:chainmail_helmet
+    chestplate: minecraft:chainmail_chestplate
+    leggings: minecraft:chainmail_leggings
+    boots: minecraft:chainmail_boots
+    '0': minecraft:diamond_axe
+    '1': minecraft:golden_apple
+    '8': { item: minecraft:cooked_beef, amount: 16 }
+  building:
+    '6': minecraft:iron_pickaxe
+    '7': { item: minecraft:cobblestone, amount: 64 }
+
+bow:
+  name: Лучник
+  icon: minecraft:bow
+  description: Кожаная броня, лук, 48 стрел, каменный меч
+  items:
+    helmet: minecraft:leather_helmet
+    chestplate: minecraft:leather_chestplate
+    leggings: minecraft:leather_leggings
+    boots: minecraft:leather_boots
+    '0': minecraft:bow
+    '1': minecraft:stone_sword
+    '2': { item: minecraft:arrow, amount: 48 }
+    '8': { item: minecraft:cooked_beef, amount: 16 }
+  building:
+    '6': minecraft:iron_pickaxe
+    '7': { item: minecraft:cobblestone, amount: 64 }
+
+cross:
+  name: Арбалетчик
+  icon: minecraft:crossbow
+  description: Кольчуга, арбалет, 48 стрел, железный топор
+  items:
+    helmet: minecraft:chainmail_helmet
+    chestplate: minecraft:chainmail_chestplate
+    leggings: minecraft:chainmail_leggings
+    boots: minecraft:chainmail_boots
+    '0': minecraft:crossbow
+    '1': minecraft:iron_axe
+    '2': { item: minecraft:arrow, amount: 48 }
+    '8': { item: minecraft:cooked_beef, amount: 16 }
+  building:
+    '6': minecraft:iron_pickaxe
+    '7': { item: minecraft:cobblestone, amount: 64 }
+
+guard:
+  name: Страж
+  icon: minecraft:stone_sword
+  description: Алмазная броня, каменный меч, щит
+  items:
+    helmet: minecraft:diamond_helmet
+    chestplate: minecraft:diamond_chestplate
+    leggings: minecraft:diamond_leggings
+    boots: minecraft:diamond_boots
+    '0': minecraft:stone_sword
+    '1': minecraft:shield
+    '8': { item: minecraft:cooked_beef, amount: 16 }
+  building:
+    '6': minecraft:iron_pickaxe
+    '7': { item: minecraft:cobblestone, amount: 64 }
+
+fencer:
+  name: Дуэлянт
+  icon: minecraft:diamond_sword
+  description: Золотая броня, алмазный меч, золотое яблоко
+  items:
+    helmet: minecraft:golden_helmet
+    chestplate: minecraft:golden_chestplate
+    leggings: minecraft:golden_leggings
+    boots: minecraft:golden_boots
+    '0': minecraft:diamond_sword
+    '1': minecraft:golden_apple
+    '8': { item: minecraft:cooked_beef, amount: 16 }
+  building:
+    '6': minecraft:iron_pickaxe
+    '7': { item: minecraft:cobblestone, amount: 64 }

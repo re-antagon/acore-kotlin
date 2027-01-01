@@ -1,5 +1,6 @@
-package org.antagon.acore.feature.godmenu
+package org.antagon.acore.core.utils.assets
 
+import org.bukkit.plugin.Plugin
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
@@ -9,12 +10,24 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
-import java.util.logging.Logger
+import java.util.logging.Level
 
 internal object AssetDownload {
     private val base = URI.create("https://raw.githubusercontent.com/re-antagon/acore-kotlin/master/assets/")
 
-    fun fetch(source: String, root: Path, missing: List<String>, logger: Logger): Boolean {
+    fun install(
+        plugin: Plugin,
+        source: String,
+        root: Path,
+        files: List<String>,
+        onReady: () -> Unit
+    ): Installation {
+        val installation = Installation(plugin, source, root, files, onReady)
+        installation.start()
+        return installation
+    }
+
+    fun fetch(source: String, root: Path, missing: List<String>, logger: java.util.logging.Logger): Boolean {
         var failures = 0
         HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build().use { client ->
             for (file in missing) {
@@ -43,7 +56,7 @@ internal object AssetDownload {
                 }
             }
         }
-        if (failures > 0) logger.warning("Altar pack incomplete ($failures failures). Retry with /acore reload.")
+        if (failures > 0) logger.warning("Asset download incomplete ($failures failures). Retry with /acore reload.")
         return failures == 0
     }
 
@@ -57,6 +70,54 @@ internal object AssetDownload {
             if (!Files.isRegularFile(target)) throw e
         } finally {
             Files.deleteIfExists(temp)
+        }
+    }
+
+    internal class Installation internal constructor(
+        private val plugin: Plugin,
+        private val source: String,
+        private val root: Path,
+        private val files: List<String>,
+        private val onReady: () -> Unit
+    ) {
+        @Volatile private var active = true
+        @Volatile private var worker: Thread? = null
+
+        internal fun start() {
+            val missing = files.distinct().filterNot { Files.isRegularFile(root.resolve(it)) }
+            if (missing.isEmpty()) {
+                complete()
+                return
+            }
+            val current = Thread.ofVirtual().unstarted {
+                try {
+                    if (!fetch(source, root, missing, plugin.logger) || Thread.currentThread().isInterrupted) return@unstarted
+                    plugin.server.scheduler.runTask(plugin, Runnable { complete() })
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                } catch (e: Exception) {
+                    if (active) plugin.logger.log(Level.WARNING, "Cannot prepare assets from $source", e)
+                }
+            }
+            worker = current
+            current.start()
+        }
+
+        private fun complete() {
+            if (!active || !plugin.isEnabled) return
+            try {
+                onReady()
+            } catch (e: Exception) {
+                plugin.logger.log(Level.WARNING, "Cannot install assets from $source", e)
+            } catch (e: LinkageError) {
+                plugin.logger.log(Level.WARNING, "Incompatible plugin API while installing assets from $source", e)
+            }
+        }
+
+        fun close() {
+            active = false
+            worker?.interrupt()
+            worker = null
         }
     }
 }
