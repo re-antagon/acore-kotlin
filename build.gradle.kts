@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "org.antagon"
-version = "1.9.1"
+version = "1.10.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_25
