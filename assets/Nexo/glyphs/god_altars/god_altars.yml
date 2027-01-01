@@ -8,6 +8,11 @@ mater_menu:
   ascent: 62
   height: 256
   font: god_altars:menu
+mater_menu_overlay:
+  texture: god_altars:menu/mater_menu_overlay
+  ascent: 99
+  height: 256
+  font: god_altars:menu
 bellum_menu:
   texture: god_altars:menu/bellum_menu
   ascent: 62

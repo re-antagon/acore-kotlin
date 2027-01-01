@@ -12,7 +12,7 @@ internal class AltarAssets(private val plugin: Acore) {
         const val GLYPHS = "glyphs/god_altars/god_altars.yml"
         // Scaled visible bitmap width plus one pixel of spacing.
         val menuAdvances = mapOf(
-            "mater_menu" to 166, "bellum_menu" to 207, "cosm_menu" to 251,
+            "mater_menu" to 207, "mater_menu_overlay" to 189, "bellum_menu" to 207, "cosm_menu" to 251,
             "distorta_menu" to 250, "finis_menu" to 217, "fungus_menu" to 244,
             "infinitum_menu" to 234
         )
