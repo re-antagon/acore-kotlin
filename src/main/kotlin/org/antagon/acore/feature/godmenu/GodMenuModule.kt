@@ -23,6 +23,7 @@ internal class GodMenuModule(private val plugin: Acore) : Listener {
     private var catalog: Catalog? = null
     private var refresh: ScreenRefresh? = null
     private var layouts = emptyMap<String, MenuLayout>()
+    private val assets = AltarAssets(plugin)
 
     fun bind() {
         plugin.server.pluginManager.registerEvents(this, plugin)
@@ -33,7 +34,7 @@ internal class GodMenuModule(private val plugin: Acore) : Listener {
             if (!file.exists()) plugin.saveResource(file.name, false)
             layouts = gods.associateWith { MenuLayout(config, it) }
             val prices = Catalog(file, priceCache)
-            installNexoAssets()
+            assets.bind(config)
             catalog = prices
             refresh = runCatching { ScreenRefresh() }
                 .onFailure { plugin.logger.log(Level.WARNING, "God menu titles and price previews unavailable", it) }.getOrNull()
@@ -43,18 +44,8 @@ internal class GodMenuModule(private val plugin: Acore) : Listener {
         }
     }
 
-    private fun installNexoAssets() {
-        val nexo = plugin.server.pluginManager.getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return
-        try {
-            val count = AltarAssets.installMissing(nexo.dataFolder.toPath(), plugin::getResource)
-            if (count > 0) plugin.logger.info(
-                "Installed $count missing god_altars files. Reload Nexo and rebuild its resource pack.")
-        } catch (e: java.io.IOException) {
-            plugin.logger.log(Level.WARNING, "Cannot install god_altars files in ${nexo.dataFolder}", e)
-        }
-    }
-
     fun shutdown() {
+        assets.close()
         catalog = null
         plugin.server.onlinePlayers.filter { it.openInventory.topInventory.getHolder(false) is GodMenu }
             .forEach {

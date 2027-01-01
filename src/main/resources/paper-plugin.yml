@@ -17,7 +17,7 @@ dependencies:
     Nexo:
       load: BEFORE
       required: false
-      join-classpath: false
+      join-classpath: true
     MythicMobs:
       load: BEFORE
       required: false

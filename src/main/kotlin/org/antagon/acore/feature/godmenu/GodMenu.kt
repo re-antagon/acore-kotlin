@@ -47,8 +47,7 @@ internal class GodMenu(
     init {
         val invisible = Key.key("god_altars:confirm")
         val filler = ConfigItem.create(layout.filler) ?: ItemType.PAPER.createItemStack().apply {
-            setData(DataComponentTypes.ITEM_MODEL, invisible)
-            Acore.instance.logger.warning("Unknown altar filler '${layout.filler}', using invisible paper")
+            if (art != null) setData(DataComponentTypes.ITEM_MODEL, invisible)
         }
         filler.preventSlotMerging()
         filler.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().hideTooltip(true))

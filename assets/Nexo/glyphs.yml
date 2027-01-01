@@ -2,39 +2,39 @@ LMB:
   texture: god_altars:font/lmb
   ascent: 8
   height: 9
-  char: ꐕ
+  font: god_altars:menu
 mater_menu:
   texture: god_altars:menu/mater_menu
   ascent: 62
   height: 256
-  char: ꐓ
+  font: god_altars:menu
 bellum_menu:
   texture: god_altars:menu/bellum_menu
   ascent: 62
   height: 256
-  char: ꐖ
+  font: god_altars:menu
 distorta_menu:
   texture: god_altars:menu/distorta_menu
   ascent: 61
   height: 256
-  char: ꐘ
+  font: god_altars:menu
 cosm_menu:
   texture: god_altars:menu/cosm_menu
   ascent: 61
   height: 256
-  char: ꐙ
+  font: god_altars:menu
 finis_menu:
   texture: god_altars:menu/finis_menu
   ascent: 61
   height: 256
-  char: ꐚ
+  font: god_altars:menu
 fungus_menu:
   texture: god_altars:menu/fungus_menu
   ascent: 61
   height: 256
-  char: ꐛ
+  font: god_altars:menu
 infinitum_menu:
   texture: god_altars:menu/infinitum_menu
   ascent: 61
   height: 256
-  char: ꐝ
+  font: god_altars:menu

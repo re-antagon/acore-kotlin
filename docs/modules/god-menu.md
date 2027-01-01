@@ -62,9 +62,9 @@ nexo:gem: {priority: 1, ignos: 0.1}
 
 ## Фон и сумма
 
-При запуске модуля и при `/acore reload` aCore проверяет файлы `god_altars` только при включённом Nexo. В JAR они входят из `src/main/resources/nexo/`. В каталог данных Nexo копируются только отсутствующие файлы. Существующие YAML, JSON и текстуры сохраняются без изменений. Если в журнале появилась запись об установке файлов, перезагрузите Nexo, пересоберите и примените пак.
+При `godAltarsMenu.install-assets: true` (по умолчанию) и включённом Nexo aCore при запуске и `/acore reload` докачивает отсутствующие файлы из `assets/Nexo/` ветки `master` в `plugins/acore/god-altars/`. После первой загрузки пересоберите пак Nexo. При ошибке проверьте URL и код HTTP в журнале, затем повторите `/acore reload`.
 
-Файл glyphs/god_altars/god_altars.yml содержит LMB и по одному глифу для семи алтарей. Текстуры лежат в pack/external_packs/god_altars/assets/god_altars/textures/menu/<god>_menu.png. Для Ignos нужен отдельный глиф. При обновлении удалите прежние YAML этих глифов из Nexo, чтобы избежать дублей.
+Nexo автоматически назначает символы глифам из `glyphs.yml`. Глифы используют шрифт `god_altars:menu`. Существующие ID сохраняются. Через `NexoPrePackGenerateEvent` подключается только папка `pack/`. При `false` загрузка и подключение отключены. Для сброса уже зарегистрированных глифов перезагрузите Nexo и пересоберите пак.
 
 - `items/confirm.json` — невидимая модель кнопки и заполнителя.
 - `textures/font/lmb.png` — значок левой кнопки мыши для `<glyph:LMB> Оставить подношение`.

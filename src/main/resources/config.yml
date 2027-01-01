@@ -382,6 +382,7 @@ leashPlayers:
 
 godAltarsMenu:
   enabled: true
+  install-assets: true
   filler: "nexo:empty_item"
   infinitum-title: "<shift:-38><glyph:infinitum_menu>"
   mater-title: "<shift:-38><glyph:mater_menu>"
