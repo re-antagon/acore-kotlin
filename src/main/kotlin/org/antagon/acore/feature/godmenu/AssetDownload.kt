@@ -12,14 +12,14 @@ import java.time.Duration
 import java.util.logging.Logger
 
 internal object AssetDownload {
-    private val base = URI.create("https://raw.githubusercontent.com/re-antagon/acore-kotlin/master/assets/Nexo/")
+    private val base = URI.create("https://raw.githubusercontent.com/re-antagon/acore-kotlin/master/assets/")
 
-    fun fetch(root: Path, missing: List<String>, logger: Logger): Boolean {
+    fun fetch(source: String, root: Path, missing: List<String>, logger: Logger): Boolean {
         var failures = 0
         HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build().use { client ->
             for (file in missing) {
                 if (Thread.interrupted()) throw InterruptedException()
-                val url = base.resolve(file)
+                val url = base.resolve("$source/$file")
                 try {
                     val request = HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(15)).build()
                     val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())

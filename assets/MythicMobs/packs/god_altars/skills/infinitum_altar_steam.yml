@@ -1,0 +1,6 @@
+# MythicMobs/Skills — infinitum_altar.bbmodel, idle
+Infinitum_Altar_Steam:
+  Skills:
+    - effect:particles{particle=cloud;amount=3;hSpread=0.055;vSpread=0.015;directional=true;direction=0,1,0;speed=0.095} @ModelPart{mid=infinitum_altar;pid=steam_vent;exact=true}
+    - delay 2
+    - effect:particles{particle=smoke;amount=2;hSpread=0.075;vSpread=0.025;directional=true;direction=0,1,0;speed=0.06} @ModelPart{mid=infinitum_altar;pid=steam_vent;exact=true}

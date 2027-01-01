@@ -9,6 +9,7 @@ import java.util.logging.Level
 
 internal class AltarAssets(private val plugin: Acore) {
     companion object {
+        const val GLYPHS = "glyphs/god_altars/god_altars.yml"
         // Scaled visible bitmap width plus one pixel of spacing.
         val menuAdvances = mapOf(
             "mater_menu" to 166, "bellum_menu" to 207, "cosm_menu" to 251,
@@ -18,17 +19,21 @@ internal class AltarAssets(private val plugin: Acore) {
     }
 
     private val root = plugin.dataFolder.toPath().resolve("god-altars")
-    private val files = listOf("glyphs.yml") + (listOf(
+    private val files = listOf(GLYPHS) + (listOf(
         "font/god_total.json", "items/confirm.json",
         "textures/font/god_total.png", "textures/font/lmb.png", "textures/font/signs.png"
     ) + menuAdvances.keys.map { "textures/menu/$it.png" }).map { "pack/assets/god_altars/$it" }
 
     private var hook: Listener? = null
+    private var mythicWorker: Thread? = null
     private var worker: Thread? = null
 
     fun bind(config: ConfigurationSection) {
         if (!config.getBoolean("install-assets", true)) return
         val manager = plugin.server.pluginManager
+        manager.getPlugin("MythicMobs")?.takeIf { it.isEnabled }?.let {
+            installMythic(it.dataFolder.toPath().resolve("packs/god_altars"))
+        }
         val nexo = manager.getPlugin("Nexo")?.takeIf { it.isEnabled } ?: return
         val missing = files.filterNot { Files.isRegularFile(root.resolve(it)) }
 
@@ -50,7 +55,14 @@ internal class AltarAssets(private val plugin: Acore) {
         worker = Thread.ofVirtual().unstarted {
             val current = Thread.currentThread()
             try {
-                if (!AssetDownload.fetch(root, missing, logger) || current.isInterrupted) return@unstarted
+                val legacy = root.resolve("glyphs.yml")
+                if (GLYPHS in missing && Files.isRegularFile(legacy)) {
+                    val target = root.resolve(GLYPHS)
+                    Files.createDirectories(target.parent)
+                    Files.copy(legacy, target)
+                }
+                val needed = missing.filterNot { Files.isRegularFile(root.resolve(it)) }
+                if (!AssetDownload.fetch("Nexo", root, needed, logger) || current.isInterrupted) return@unstarted
                 scheduler.runTask(plugin, Runnable {
                     if (worker !== current || !nexo.isEnabled) return@Runnable
                     attach()
@@ -64,7 +76,38 @@ internal class AltarAssets(private val plugin: Acore) {
         }.also { it.start() }
     }
 
+    private fun installMythic(folder: java.nio.file.Path) {
+        val missing = listOf(
+            "assets/modelengine/bellum_temple_relic.bbmodel",
+            "assets/modelengine/distorta_altar.bbmodel",
+            "assets/modelengine/end_globe.bbmodel",
+            "assets/modelengine/ending_altar.bbmodel",
+            "assets/modelengine/fungus-altar.bbmodel",
+            "assets/modelengine/infinitum_altar.bbmodel",
+            "assets/modelengine/mater_temple_relic.bbmodel",
+            "items/openGodMenu.yml",
+            "mobs/god_altars.yml",
+            "packinfo.yml",
+            "skills/infinitum_altar_steam.yml"
+        ).filterNot { Files.isRegularFile(folder.resolve(it)) }
+        if (missing.isEmpty()) return
+        val logger = plugin.logger
+        mythicWorker = Thread.startVirtualThread {
+            try {
+                if (AssetDownload.fetch("MythicMobs/packs/god_altars", folder, missing, logger)) {
+                    logger.info("Altar pack installed in $folder. Reload MythicMobs and regenerate the ModelEngine pack.")
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (e: Exception) {
+                logger.log(Level.WARNING, "Cannot prepare MythicMobs altar pack", e)
+            }
+        }
+    }
+
     fun close() {
+        mythicWorker?.interrupt()
+        mythicWorker = null
         worker?.interrupt()
         worker = null
         hook?.let { HandlerList.unregisterAll(it) }

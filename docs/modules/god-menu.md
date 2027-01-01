@@ -62,9 +62,13 @@ nexo:gem: {priority: 1, ignos: 0.1}
 
 ## Фон и сумма
 
-При `godAltarsMenu.install-assets: true` (по умолчанию) и включённом Nexo aCore при запуске и `/acore reload` докачивает отсутствующие файлы из `assets/Nexo/` ветки `master` в `plugins/acore/god-altars/`. После первой загрузки пересоберите пак Nexo. При ошибке проверьте URL и код HTTP в журнале, затем повторите `/acore reload`.
+При `godAltarsMenu.install-assets: true` (по умолчанию) aCore при запуске и `/acore reload` докачивает только отсутствующие файлы для включённых плагинов. Существующие файлы сохраняются.
 
-Nexo автоматически назначает символы глифам из `glyphs.yml`. Глифы используют шрифт `god_altars:menu`. Существующие ID сохраняются. Через `NexoPrePackGenerateEvent` подключается только папка `pack/`. При `false` загрузка и подключение отключены. Для сброса уже зарегистрированных глифов перезагрузите Nexo и пересоберите пак.
+Для MythicMobs пак из `assets/MythicMobs/packs/god_altars/` ветки `master` устанавливается в `plugins/MythicMobs/packs/god_altars/` независимо от Nexo. После загрузки перезагрузите MythicMobs и пересоберите пак ModelEngine.
+
+Для Nexo aCore загружает файлы из `assets/Nexo/` ветки `master` в `plugins/acore/god-altars/`. После первой загрузки пересоберите пак Nexo. При ошибке проверьте URL и код HTTP в журнале, затем повторите `/acore reload`.
+
+Nexo автоматически назначает символы глифам из `glyphs/god_altars/god_altars.yml` (при первом переходе копируется локальный `glyphs.yml`, если он есть). Глифы используют шрифт `god_altars:menu`. Существующие ID сохраняются. Через `NexoPrePackGenerateEvent` подключается только папка `pack/`. При `false` загрузка и подключение отключены. Для сброса уже зарегистрированных глифов перезагрузите Nexo и пересоберите пак.
 
 - `items/confirm.json` — невидимая модель кнопки и заполнителя.
 - `textures/font/lmb.png` — значок левой кнопки мыши для `<glyph:LMB> Оставить подношение`.

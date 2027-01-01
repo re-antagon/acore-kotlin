@@ -1,0 +1,107 @@
+# Pantheon altars. Ignos intentionally excluded.
+
+GodAltarCosm:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=end_globe;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=cosm;targetcreative=true;sync=true} @trigger ~onInteract
+
+GodAltarInfinitum:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=infinitum_altar;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=infinitum;targetcreative=true;sync=true} @trigger ~onInteract
+
+GodAltarFungus:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=fungus-altar;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=fungus;targetcreative=true;sync=true} @trigger ~onInteract
+
+GodAltarMater:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=mater_temple_relic;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=mater;targetcreative=true;sync=true} @trigger ~onInteract
+
+GodAltarFinis:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=ending_altar;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=finis;targetcreative=true;sync=true} @trigger ~onInteract
+
+GodAltarBellum:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=bellum_temple_relic;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=bellum;targetcreative=true;sync=true} @trigger ~onInteract
+
+GodAltarDistorta:
+  Type: ARMOR_STAND
+  Options:
+    Despawn: PERSISTENT
+    Invisible: true
+    Invincible: true
+    NoGravity: true
+    Silent: true
+    Collidable: false
+    PreventOtherDrops: true
+    PreventRandomEquipment: true
+  Skills:
+    - model{mid=distorta_altar;usm=true;save=true;hitbox=true;showhitbox=true;showshadow=false;lockyaw=true;lockpitch=true;damagetint=false;viewrange=128;radius=0} @self ~onSpawn
+    - openGodMenu{god=distorta;targetcreative=true;sync=true} @trigger ~onInteract
+

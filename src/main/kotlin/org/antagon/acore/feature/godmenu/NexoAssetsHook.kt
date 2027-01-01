@@ -12,7 +12,7 @@ import java.nio.file.Path
 internal class NexoAssetsHook(plugin: Plugin, root: Path) : Listener {
     private val nexo = plugin as NexoPlugin
     private val pack = root.resolve("pack").toFile()
-    private val definitions = YamlConfiguration().apply { load(root.resolve("glyphs.yml").toFile()) }
+    private val definitions = YamlConfiguration().apply { load(root.resolve(AltarAssets.GLYPHS).toFile()) }
 
     init {
         registerMissing()

@@ -1,0 +1,4 @@
+openGodMenuItem:
+  Id: PAPER
+  Skills:
+  - openGodMenu{god=mater} @self ~onSwing
